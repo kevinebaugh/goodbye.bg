@@ -317,7 +317,8 @@ if (!navigator.onLine) offlineNote();
 // only). The server adds device kind and country; nothing identifies the person.
 // Many visits arrive without a referrer (apps, typed links, chat), so a launch link can carry its own tag:
 // ?ref=hn (or utm_source) is sent as "ref.hn" instead, and then taken out of the address bar, so a shared or
-// bookmarked link doesn't count again as that launch.
+// bookmarked link doesn't count again as that launch. The same source goes with the funnel counts (stat()).
+let visitFrom = "";
 (async () => {
   let from = ""; try { from = document.referrer ? new URL(document.referrer).hostname : ""; } catch {}
   const tag = (params.get("ref") || params.get("utm_source") || "").toLowerCase().replace(/[^a-z0-9.-]/g, "").slice(0, 40);
@@ -329,8 +330,9 @@ if (!navigator.onLine) offlineNote();
       history.replaceState(history.state, "", u.pathname + u.search + u.hash);
     } catch {}
   }
+  visitFrom = from === location.hostname ? "" : from;
   try {
-    const r = await (await fetch(`/api/count?view=1&from=${encodeURIComponent(from === location.hostname ? "" : from)}`)).json();
+    const r = await (await fetch(`/api/count?view=1&from=${encodeURIComponent(visitFrom)}`)).json();
     if (r.n >= 0) renderCount(Math.max(countShown, r.n, countMax));
     countPace = r.perMin || 0; growCount();
   } catch {}
@@ -384,13 +386,17 @@ addEventListener("unhandledrejection", (e) => jsError(String(e.reason?.message |
 // How photos go (Kevin, 2026-11-23: more visibility while friends try it): done, failed, no subject, saved, all saved;
 // the engine, its run time, the time from adding the photo to its result (the visit's first photo includes the model
 // download) and megapixels (for "saveall", how many photos). Sent to /api/rate as kind "stat". Never the photo.
-let statFirst = true;
+// The funnel (Kevin, 2026-11-30): "first" marks the visit's first of each kind (a result of any kind counts once), and
+// every count carries the site the visit came from, so views > added > result > save > card > click compare by source.
+// "added", "card" (a product card shown) and "click" (one clicked) are sent only the first time in a visit.
+const statSeen = new Set();
 function stat(what, it, n) {
-  const first = it && ["done", "failed", "nosubject"].includes(what) && statFirst;
-  if (first) statFirst = false;
+  const key = ["done", "failed", "nosubject"].includes(what) ? "result" : what, first = !statSeen.has(key);
+  statSeen.add(key);
   postJSON("/api/rate", JSON.stringify({ kind: "stat", what, engine: it?.engine || engineTag(), first, ms: it?.ms || 0,
-    wait: it?.t0 ? Math.round(performance.now() - it.t0) : 0, mp: n ?? (it ? mpOf(it) : 0), ...(TEST && { t: 1 }) }));
+    wait: it?.t0 ? Math.round(performance.now() - it.t0) : 0, mp: n ?? (it ? mpOf(it) : 0), from: visitFrom, ...(TEST && { t: 1 }) }));
 }
+const statOnce = (what, n) => { if (!statSeen.has(what)) stat(what, null, n); };
 // Cleared only once nothing is working: no batch, no 👎 retry, no PNG being built.
 let retrying = 0, pngBusy = 0;
 function rested() { if (running || retrying || pngBusy) return; note = null; try { localStorage.removeItem(CRASH_KEY); } catch {} }
@@ -1135,6 +1141,7 @@ async function addSources(list, origin = "") {
     return [it, src];
   });
   await landing(() => { show(); $("grid").prepend(cards); sync(); });
+  statOnce("added", list.length);
   if (over) tell(t("Added the first {n}. Add the rest once these are done.", { n: MAX_BATCH }));
   else skipped(bad);
   const broken = [];
@@ -1939,6 +1946,7 @@ function buildAd(i, artIt = null, swap = false) { // swap: replaces a card in pl
     if (!a.art) return;
     const it = a.artIt;
     if (!it?.mask) return;
+    statOnce("click");
     if (CAP && p.id === "zazzle" && !it.anim) { e.preventDefault(); return capSend(a, it); }
     if (!PHONE) { try { save(outName(it), await png(it)); } catch (err) { report("ad-failed", err); } return; }
     e.preventDefault();
@@ -1954,6 +1962,7 @@ function buildAd(i, artIt = null, swap = false) { // swap: replaces a card in pl
   const unveil = () => {
     if (!a.classList.contains("loading")) return;
     a.classList.remove("loading");
+    statOnce("card");
     if (!adSeen.has(x.v)) { adSeen.add(x.v); fetch(`/go/${p.id}${q}`, { method: "POST", keepalive: true }).catch(() => {}); }
   };
   const fallback = (e) => { report("mug-failed", e); const ic = document.createElement("span"); ic.className = "adicon"; ic.textContent = p.emoji; a.querySelector(".adart")?.replaceWith(ic); a.classList.remove("artcard"); };

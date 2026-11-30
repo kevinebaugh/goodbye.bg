@@ -354,8 +354,12 @@ Anonymous counts the page sends (never photo data), to Workers Analytics Engine 
   it if the tab died (blob2 engine, blob3 step, blob4 device, blob6 the last 20 steps, double1 photos done, double2
   megapixels). GPU step-downs are sent at once.
 - How photos go (`stat()` in app.js, `/api/rate` with `kind: "stat"`; Kevin, 2026-11-23): blob1 done/failed/nosubject/save/saveall,
-  blob2 engine, blob3 first/next (the visit's first photo includes the model download), blob4 device; double1 model ms,
-  double2 ms from adding the photo to its result, double3 megapixels (saveall: how many photos).
+  blob2 engine, blob3 first/next (the visit's first of that kind; done/failed/nosubject share one; the first result
+  includes the model download), blob4 device, blob5 the visit's source (as the view's blob3); double1 model ms,
+  double2 ms from adding the photo to its result, double3 megapixels (saveall: how many photos; added: how many).
+  Funnel steps sent once a visit (Kevin, 2026-11-30): `added` (photos added), `card` (a product card shown), `click`
+  (one clicked). Funnel: views by blob3, then `first` stat rows by blob1 and blob5. Seen in the checks and on request;
+  a private `/funnel` page behind Cloudflare Access maybe later.
 - Script errors the page survives go to `/api/crash` as step `js-error`: blob5 starts with file:line:col (minified build:
   look up the column in that deploy's file), only this site's scripts, at most 5 a visit, "ResizeObserver loop" skipped.
   The smoke test fails on any crash report, so a new script error shows up there first.
@@ -386,6 +390,8 @@ Queries (`POST /accounts/<account>/analytics_engine/sql`, text/plain body):
     FROM goodbye_bg_ratings WHERE blob1 IN ('adseen','adclick') GROUP BY kind, partner, variant
     SELECT blob1 AS what, blob3 AS first, blob4 AS device, blob2 AS engine, count() AS n, avg(double2) AS wait_ms
     FROM goodbye_bg_ratings WHERE index1 = 'stat' GROUP BY what, first, device, engine ORDER BY n DESC
+    SELECT blob1 AS step, blob5 AS from_site, count() AS visits
+    FROM goodbye_bg_ratings WHERE index1 = 'stat' AND blob3 = 'first' GROUP BY step, from_site
     SELECT blob2 AS lang, blob1 AS vote, count() AS n
     FROM goodbye_bg_ratings WHERE blob1 IN ('tr-up','tr-down') GROUP BY lang, vote
 
