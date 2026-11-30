@@ -75,7 +75,7 @@ main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 max(2
   transition: transform .25s ease-out, box-shadow .25s ease-out, background .15s, border-color .15s; }
 .big { --h: var(--h-lg); --px: 28px; --fs: 18px; }
 .btn.primary, .big { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.big.ghost { background: transparent; color: var(--ink); border-color: var(--accent); }
+.big.ghost, .btn.ghost { background: transparent; color: var(--ink); border-color: var(--accent); }
 .btn:disabled { opacity: .4; cursor: default; }
 /* Building a big PNG: a light sweeps across the button until the save starts. */
 .btn[aria-busy="true"] { cursor: progress; background-image: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%);
@@ -112,7 +112,7 @@ body.moving main, body.moving main *, body.moving .foot, body.moving .foot * { v
 @keyframes pop { from { transform: scale(.92); opacity: 0; } }
 .card.back { animation: none; } /* kept photos coming back: already seen, so they don't pop */
 .restoring .grid, .restoring .grid > *, .restoring .foot { visibility: hidden; transition: none !important; } /* until app.js has measured the kept cards (see early.js); the footer takes its place without sliding */
-.pic { position: relative; aspect-ratio: 4 / 3; min-height: 0; overflow: hidden; display: grid; place-items: center; padding: 12px; user-select: none; -webkit-user-select: none;
+.pic { position: relative; aspect-ratio: 4 / 3; min-height: 0; overflow: hidden; display: grid; place-items: center; user-select: none; -webkit-user-select: none;
   background: repeating-conic-gradient(var(--check-a) 0 25%, var(--check-b) 0 50%) 0 0 / 16px 16px; }
 .pic canvas { width: 100%; height: 100%; object-fit: contain; display: block; } /* small crops scale up to fill */
 .busy { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 16px; text-align: center;
@@ -139,8 +139,10 @@ body.moving main, body.moving main *, body.moving .foot, body.moving .foot * { v
 .failed .busy::before { content: "🙈"; font-size: 30px; }
 .busy .fname { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 600; font-size: .85em; } /* which file it was */
 .failed .dl { visibility: hidden; } /* nothing to save; keeps its place so the bar stays the same height */
-/* Pinned inside the padding: as a grid item Safari sizes the image by its own height and clips the bottom. */
-.pic img, .pic canvas { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; }
+/* Full bleed: the cut-out is already cropped to the subject (with the same room the PNG has), so it meets the card's
+   edges like the saved file meets its own (Kevin, 2026-11-30). Pinned: as a grid item Safari sizes the image by its own
+   height and clips the bottom. */
+.pic img, .pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .pic img { display: none; -webkit-touch-callout: default; -webkit-tap-highlight-color: transparent; }
 .pic.still img { display: block; }
 .pic.still canvas { display: none; }
@@ -266,21 +268,16 @@ body:not(.has-work) .foot { max-width: 640px; font-size: clamp(12px, 1.9vh, 14px
 .tell.above.in { animation-name: tellUp; }
 @keyframes tellIn { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes tellUp { from { opacity: 0; transform: translateY(6px); } }
-/* Undo after Remove: a quiet pill; the ring on the button runs down the seconds left (hover or focus pauses it). */
-.undo { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 31; display: flex; align-items: center; gap: var(--s3);
-  padding: 6px 6px 6px 16px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 15px; font-weight: 600;
-  box-shadow: 0 10px 30px -12px rgb(0 0 0 / .45); animation: pop .25s cubic-bezier(.2,1.4,.4,1); }
-.undo .btn { --h: var(--h-sm); --px: 14px; --fs: 14px; gap: 6px; }
-.undo > span { max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.undo .btn:focus-visible { outline-color: var(--paper); } /* the global ink ring vanished on the ink pill */
-/* The pill sits in the footer's place (app.js measures it): the footer steps back while it is up. */
-.foot { transition: opacity .2s; }
-body.undoing .foot { opacity: 0; }
-.ring { width: 16px; height: 16px; transform: rotate(-90deg); }
-.ring circle { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 44; stroke-dashoffset: 0;
-  animation: undoDrain 5s linear forwards; } /* shows the time left; the deadline is a timer in app.js (UNDO_MS) */
-.undo:hover .ring circle, .undo:focus-within .ring circle { animation-play-state: paused; }
-@keyframes undoDrain { to { stroke-dashoffset: 44; } }
+/* Undo after Remove, in the card's own cell (Kevin, 2026-11-30: the floating ink pill felt unlike the rest): the photo
+   goes, a dashed outline holds its place with Undo for a few seconds, and nothing else moves. Then the outline fades and
+   the grid closes up. Hover or focus on it pauses the time (app.js, UNDO_MS). */
+.card.gone { position: relative; background: transparent; border-style: dashed; animation: none; }
+.card.gone > .pic, .card.gone > .bar { visibility: hidden; }
+.card.leaving { opacity: 0; transform: scale(.96); transition: opacity .2s, transform .2s; }
+.undo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2);
+  padding: var(--s2); text-align: center; color: var(--muted); font-size: 14px; font-weight: 600; animation: fade .25s ease-out; }
+.undo .btn { --h: var(--h-sm); --px: 16px; --fs: 14px; }
+@container (max-width: 110px) { .undo > span { display: none; } } /* the smallest cards: Undo alone */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }

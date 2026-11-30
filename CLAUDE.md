@@ -219,7 +219,8 @@ without a visit; private windows refuse Blobs, so nothing is kept there.
   and under) hide remove while working so the quip gets the room; the smallest cards show only the wave. A quip can
   never make the bar taller (a third line borrows the bar's padding; `.say` has a `max-height`). A failed card says which
   file it was, on an opaque panel, and hides Download.
-- Results are always cropped to the subject (no crop toggle; GIFs keep the whole frame). 👎 retries zoomed in on the
+- Results are always cropped to the subject (no crop toggle; GIFs keep the whole frame), with 4% room (`frame`). The card
+  shows the cut-out full bleed, edge to edge like the saved PNG (Kevin, 2026-11-30). 👎 retries zoomed in on the
   subject (merged into the first result outside the zoomed part, feathered where they meet; `mergeRetry`), only when
   the subject's padded box is under 80% of the photo; otherwise it is a vote only, labelled "Bad result" instead of
   "Bad result, try again". A 640 result's 👎 always runs ISNet on the whole photo instead. A second 👎 restores the first result. One vote per result: the chosen emoji stays lit and
@@ -228,17 +229,15 @@ without a visit; private windows refuse Blobs, so nothing is kept there.
 - A finished cut-out is an `<img>`, so long-press on iPhone offers Save to Photos (a press swaps in the
   full-size PNG). Safari ignores `touch-action` for double taps, so app.js swallows a second tap within 350 ms.
 - Hover effects only on devices with a real pointer (phones keep :hover after a tap).
-- Remove can be undone for 5 s (Kevin, 2026-11-21): a pill at the bottom, "Removed." + Undo, in the footer's place
-  (the footer fades out), with a ring that runs down (hover or focus pauses it; Cmd/Ctrl+Z works). The deadline is a
-  JS timer (`UNDO_MS`). `placeUndo` puts it where the footer will be once the cards left are laid out again, and again
-  on every layout (a turned phone, a resized window); with no footer on screen (a phone on its side, a packed grid) it
-  sits at the bottom edge, over whatever is there. Undo also finishes a photo removed mid-run. One at a time. Removing frees the bitmap, moves any
-  ad card showing it to another cut-out, and focuses the next card.
+- Remove can be undone for 5 s, in place (Kevin, 2026-11-30, replacing 2026-11-21's pill at the bottom, which felt
+  unlike the rest): the photo goes, its cell stays as a dashed outline with "Removed." and Undo (outlined, like Paste),
+  and nothing else moves; then the outline fades and the grid closes up. Hover or focus pauses it; Cmd/Ctrl+Z works. The
+  deadline is a JS timer (`UNDO_MS`). Undo also finishes a photo removed mid-run. One at a time. Removing frees the
+  bitmap, moves any ad card showing it to another cut-out, and focuses the next card (Undo, from the keyboard).
 - Messages sit next to what they're about (Kevin, 2026-11-21), one look everywhere: `tell(msg, button)` in app.js shows one
   bubble pointing at the button (adding photos: Choose photos/Paste, above them once photos are up; a failed save:
   that Download; a failed zip: Download all), placed again on every layout. An add-photos bubble closes when photos
-  arrive. Trouble with one photo stays on its card. No bottom toast; zip progress is on Download all. Undo is the only
-  thing at the bottom.
+  arrive. Trouble with one photo stays on its card. No bottom toast; zip progress is on Download all.
 - Download all's row is held from the second photo, so nothing moves. While photos run it is a quiet progress bar
   ("3 of 9 done", `.progress`); it becomes the button once every photo is done (Kevin, 2026-11-25: no empty band). Download and Download all shimmer while a big PNG or the zip is built; repeat taps don't start it again.
 - The empty page grows with big windows (Kevin, 2026-11-24: "more space between elements"): headline up to 116 px, buttons

@@ -1314,8 +1314,8 @@ function makeCard(it) {
     // Focus goes to the next photo's Remove (or the one before), not back to the top of the page; ads in between are skipped.
     const sib = (dir) => { let e = card[dir]; while (e && !e.matches(".card")) e = e[dir]; return e; };
     const nextCard = sib("nextElementSibling"), prevCard = sib("previousElementSibling"), near = (nextCard || prevCard)?.querySelector(".x");
-    card.remove(); swapAds(it); forget(it); sync();
-    offerUndo({ it, card, at, near, nextCard, prevCard });
+    offerUndo({ it, card, at, near, nextCard, prevCard }); // the card stays in its cell, holding Undo
+    swapAds(it); forget(it); sync();
     // From the keyboard, Undo is the next stop (its countdown pauses while it has focus); with a pointer, the next card.
     if (performance.now() - keyAt < 600) $("undobtn").focus({ preventScroll: true });
     else if (near) near.focus({ preventScroll: true }); else $("pick").focus({ preventScroll: true }); });
@@ -1345,69 +1345,57 @@ function announce(msg) {
 }
 
 /* ---------- undo a removal ----------
-   Remove takes the card off at once and offers Undo for a few seconds: a ring on the button runs down (hover or focus
-   pauses it). The stored copy is deleted at once and written again on Undo, so a tab closed meanwhile can't bring a
-   removed photo back; the photo's memory is freed only when the time is up. One at a time: a second removal settles the first. */
+   Remove empties the card at once and leaves its cell in place holding Undo for a few seconds (Kevin, 2026-11-30: the
+   floating pill at the bottom felt unlike the rest of the app; Undo now sits where the photo was, and nothing moves
+   until it settles). Hover or focus on it pauses the time. The stored copy is deleted at once and written again on
+   Undo, so a tab closed meanwhile can't bring a removed photo back; the photo's memory is freed only when the time is
+   up. One at a time: a second removal settles the first. */
 let pendingUndo = null;
 function offerUndo(u) {
   if (pendingUndo) settle(pendingUndo);
   pendingUndo = u;
-  const bar = $("undo"), ring = bar.querySelector(".ring circle");
-  // "Removed." on screen (camera names like IMG_4823 are noise next to the ringed card); screen readers hear the name.
+  const bar = $("undo");
+  // "Removed." on screen (camera names like IMG_4823 are noise); screen readers hear the name.
   const said = bar.firstChild, who = document.createElement("span");
   who.className = "sr-only"; who.textContent = ` ${u.it.name}`;
   said.replaceChildren(t("Removed"), who, ".");
-  bar.hidden = false;
-  // In the footer's place (the footer fades out meanwhile), so it covers neither the count nor the cards. The cards
-  // left are laid out again first (they grow, the footer moves), so it shows once that is done: placeUndo.
-  bar.style.opacity = "0";
-  setTimeout(placeUndo, 150); // whatever happens to the layout
-  document.body.classList.add("undoing");
-  ring.style.animation = "none"; void ring.getBoundingClientRect(); ring.style.animation = ""; // restart the countdown
+  for (const e of u.card.children) e.inert = true; // the emptied photo and its bar: out of reach, Undo in
+  u.card.classList.add("gone"); u.card.append(bar); bar.hidden = false;
   undoLeft = UNDO_MS; undoClock();
 }
-// Where the pill sits: over the footer, where the footer will be once it has moved (hugFooter), and again whenever the
-// layout changes (a photo fewer, a turned phone, a resized window). It used to be placed once, from where the footer
-// was before the remaining cards grew: on a phone it landed on a card's Download. With no footer on screen (a phone on
-// its side, a packed grid; its box is empty then, which sent the pill off the top), the bottom of the screen.
-function placeUndo() {
-  const bar = $("undo"), f = document.querySelector(".foot");
-  if (bar.hidden || !f) return;
-  let b = 8;
-  if (f.getClientRects().length) {
-    const r = f.getBoundingClientRect();
-    let moved = 0; try { moved = new DOMMatrixReadOnly(getComputedStyle(f).transform).m42; } catch {}
-    const bottom = r.bottom - moved - footSlack; // not where it is mid-glide
-    b = Math.max(8, Math.round(innerHeight - bottom + (r.height - bar.offsetHeight) / 2));
-  }
-  bar.style.bottom = `${b}px`; bar.style.opacity = "";
+function closeUndo(u) {
+  const bar = $("undo");
+  bar.hidden = true; document.body.append(bar);
+  u.card.classList.remove("gone"); for (const e of u.card.children) e.inert = false;
 }
-addEventListener("resize", () => requestAnimationFrame(placeUndo));
-// The deadline is a timer, not the ring's animation (reduced motion turns animations off, and the pill stayed forever).
-// Hover or focus on the pill pauses it, like the ring.
+// The deadline is a timer. Hover or focus on Undo pauses it.
 const UNDO_MS = 5000;
 let undoTimer = 0, undoLeft = 0, undoAt = 0;
 function undoClock() {
   clearTimeout(undoTimer); undoTimer = 0;
   if (!pendingUndo || $("undo").matches(":hover, :focus-within")) return;
   undoAt = performance.now();
-  undoTimer = setTimeout(() => { undoTimer = 0; if (pendingUndo) settle(pendingUndo); }, undoLeft);
+  undoTimer = setTimeout(() => { undoTimer = 0; if (pendingUndo) settle(pendingUndo, true); }, undoLeft);
 }
 for (const ev of ["pointerenter", "focusin"]) $("undo").addEventListener(ev, () => { if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; undoLeft = Math.max(0, undoLeft - (performance.now() - undoAt)); } });
 for (const ev of ["pointerleave", "focusout"]) $("undo").addEventListener(ev, () => setTimeout(undoClock, 0));
-function settle(u) {
-  if ($("undo").contains(document.activeElement)) (u.near?.isConnected ? u.near : $("pick")).focus({ preventScroll: true }); // the pill goes: focus moves on
-  if (pendingUndo === u) { pendingUndo = null; $("undo").hidden = true; document.body.classList.remove("undoing"); }
+function settle(u, fade = false) {
+  if ($("undo").contains(document.activeElement)) (u.near?.isConnected ? u.near : $("pick")).focus({ preventScroll: true }); // Undo goes: focus moves on
+  if (pendingUndo === u) { pendingUndo = null; closeUndo(u); }
+  // The empty cell fades, then the grid closes up (at once when another removal or Undo needs it gone now).
+  const go = () => { u.card.classList.remove("leaving"); if (u.card.parentNode && !items.includes(u.it)) { u.card.remove(); sync(); } };
+  if (fade && !REDUCED.matches) { u.card.classList.add("gone", "leaving"); setTimeout(go, 200); } else go();
   const { it } = u; it.gen = -1;
   for (const url of [it.previewUrl, it.fullUrl, it.gifUrl]) if (url) URL.revokeObjectURL(url);
   unshow(it);
 }
 function undoRemove() {
   const u = pendingUndo; if (!u) return;
-  pendingUndo = null; $("undo").hidden = true; document.body.classList.remove("undoing");
+  pendingUndo = null; closeUndo(u);
   const { it, card, at, nextCard, prevCard } = u, g = $("grid");
-  // Back between the photos it sat between (layout puts the ads back into their cells around it).
-  if (nextCard?.parentNode === g) g.insertBefore(card, nextCard);
+  // Its cell never went; if it did after all, back between the photos it sat between.
+  if (card.parentNode === g) {}
+  else if (nextCard?.parentNode === g) g.insertBefore(card, nextCard);
   else if (prevCard?.parentNode === g) prevCard.after(card);
   else g.insertBefore(card, gridEnd());
   items.splice(Math.min(at, items.length), 0, it);
@@ -1724,7 +1712,6 @@ const barFor = (p) => (p <= FULL_BAR ? BAR_SM : BAR_MD);
 // spare, and the footer steps aside (style.css), so the cards get the height and keep 👍 👎 (Kevin, 2026-11-22:
 // on its side the bars were cut off under Download all and 👎 was gone). Otherwise it is the row under the cards.
 let footH = 0; // the footer's height when last shown (layout: "packed")
-let footSlack = 0; // how far up hugFooter moved the footer (placeUndo)
 const SIDEWAYS = matchMedia("(max-height: 520px) and (min-width: 660px)");
 function seatTools() {
   const t = $("tools"), row = $("hero").querySelector(".row"), g = $("grid");
@@ -1811,7 +1798,7 @@ function hugFooter(rows) {
     slack = Math.max(0, Math.floor(r.height - used));
   }
   f.style.transform = slack ? `translateY(${-slack}px)` : "";
-  footSlack = slack; placeUndo();
+
 }
 new ResizeObserver(layout).observe($("grid"));
 
@@ -2280,8 +2267,9 @@ function sync() {
   all.classList.toggle("progress", running); all.disabled = running;
   all.style.setProperty("--pct", `${n ? (100 * done) / n : 0}%`);
   if (!all.hasAttribute("aria-busy")) all.textContent = running ? t("{i} of {n} done", { i: done, n }) : t("Download all ({n})", { n: done }); // not over "Preparing 3 of 8…"
-  $("tools").hidden = items.length < 2; // reserve the row early so the cards don't jump
-  if (!items.length) document.body.classList.remove("has-work");
+  const cells = items.length + (pendingUndo ? 1 : 0); // a removed photo's cell, held for Undo, still counts: nothing moves
+  $("tools").hidden = cells < 2; // reserve the row early so the cards don't jump
+  if (!cells) document.body.classList.remove("has-work");
   try { localStorage.setItem("gb-kept", String(items.length)); } catch {} // early.js: start in the photos layout next visit
   requestAnimationFrame(layout);
 }
