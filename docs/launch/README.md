@@ -205,6 +205,45 @@ Answer the question first, say it's yours, one reply per thread, no follow-ups p
    > 5 seconds a photo, and press-and-hold saves the result to Photos. Disclosure: it's mine.
    > https://goodbye.bg/?ref=forum
 
+## Drafts for 2026-11-30 (Kevin posts)
+
+Checked against the site on 2026-11-30. Reddit is blocked in Claude's browser, so the thread wasn't read: skim it
+first and drop anything someone there already said.
+
+### Reddit: "any alternatives to removebg now that it is shutting down?" (on Google's page 1 for "remove.bg alternative")
+
+> Late reply, but it closes tomorrow (its background removal moves to Leonardo.Ai). I built goodbye.bg for this.
+> Disclosure: it's mine.
+>
+> Free, no account, no watermark. The cut-out happens in your browser, so photos aren't uploaded to be processed. You
+> get a transparent PNG at full resolution. Drop a batch or a folder and download them all as one zip. HEIC, RAW and
+> animated GIFs work too. It's open source (AGPL) and paid for by optional product ads.
+>
+> No API, and hair is good but not perfect. Tell me what breaks.
+>
+> https://goodbye.bg/?ref=reddit
+
+### AlternativeTo: add goodbye.bg as an alternative to remove.bg
+
+- **Name:** goodbye.bg
+- **Website:** https://goodbye.bg/?ref=alternativeto
+- **Short description:** Free background remover that runs in your browser. Photos are cut out on your device.
+- **Description:**
+
+  > goodbye.bg removes the background from photos for free, right in your browser. The AI model runs on your device
+  > (WebGPU on computers, WebAssembly on phones), so photos aren't uploaded to be cut out. You get a transparent PNG at
+  > the photo's own resolution, cropped to the subject. Add one photo, a batch, a folder or a ZIP and download them all
+  > as one zip. It reads JPG, PNG, WebP, AVIF, HEIC, TIFF, camera RAW and animated GIFs. No account, no watermark. It
+  > works offline after your first cut-out and comes in six languages. Built as a replacement for remove.bg, which
+  > closes on 1 December 2026. Open source (AGPL-3.0); paid for by optional product ads.
+
+- **Platforms:** Online (web).
+- **License:** Free; Open Source (AGPL-3.0). Source: https://github.com/kevinebaugh/goodbye.bg
+- **Features/tags:** Background removal, Batch processing, No registration required, Privacy focused, Works offline,
+  No watermark, Ad-supported.
+- **Alternative to:** remove.bg (also fits Photoroom, Pixelcut, Clipdrop, Adobe Express's background remover).
+- **Images:** `before-after-strip-light.png`, then `ph-2-batch-light.png`; icon `src/icon-512.png`.
+
 ## Posting checklist
 
 Today is Sunday 22 November 2026. remove.bg's background removal ends on Tuesday 1 December.
