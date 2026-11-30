@@ -1314,10 +1314,10 @@ function makeCard(it) {
     // Focus goes to the next photo's Remove (or the one before), not back to the top of the page; ads in between are skipped.
     const sib = (dir) => { let e = card[dir]; while (e && !e.matches(".card")) e = e[dir]; return e; };
     const nextCard = sib("nextElementSibling"), prevCard = sib("previousElementSibling"), near = (nextCard || prevCard)?.querySelector(".x");
-    offerUndo({ it, card, at, near, nextCard, prevCard }); // the card stays in its cell, holding Undo
+    const u = offerUndo({ it, card, at, near, nextCard, prevCard }); // the card stays in its cell, holding Undo
     swapAds(it); forget(it); sync();
     // From the keyboard, Undo is the next stop (its countdown pauses while it has focus); with a pointer, the next card.
-    if (performance.now() - keyAt < 600) $("undobtn").focus({ preventScroll: true });
+    if (performance.now() - keyAt < 600) u.btn.focus({ preventScroll: true });
     else if (near) near.focus({ preventScroll: true }); else $("pick").focus({ preventScroll: true }); });
   dl.addEventListener("click", async () => {
     if (it.saving) return; // already on it
@@ -1347,47 +1347,51 @@ function announce(msg) {
 /* ---------- undo a removal ----------
    Remove empties the card at once and leaves its cell in place holding Undo for a few seconds (Kevin, 2026-11-30: the
    floating pill at the bottom felt unlike the rest of the app; Undo now sits where the photo was, and nothing moves
-   until it settles). Hover or focus on it pauses the time. The stored copy is deleted at once and written again on
-   Undo, so a tab closed meanwhile can't bring a removed photo back; the photo's memory is freed only when the time is
-   up. One at a time: a second removal settles the first. */
-let pendingUndo = null;
+   until it settles). Each removed photo has its own Undo and its own time (Kevin, 2026-11-30: removing several in a row
+   ended the others' time early, and removing the last brought the empty page back under a held cell). Hover or focus
+   on an Undo button pauses its time. The stored copy is deleted at once and written again on Undo, so a tab closed
+   meanwhile can't bring a removed photo back; the photo's memory is freed only when its time is up. */
+const UNDO_MS = 5000;
+const undos = []; // removals that can still be undone, oldest first
 function offerUndo(u) {
-  if (pendingUndo) settle(pendingUndo);
-  pendingUndo = u;
-  const bar = $("undo");
+  const bar = (u.bar = $("undo").cloneNode(true)), btn = (u.btn = bar.querySelector("button"));
+  bar.removeAttribute("id"); btn.removeAttribute("id"); bar.hidden = false;
   // Undo alone on screen (Kevin, 2026-11-30); screen readers hear "Removed" and the name.
-  const said = bar.firstChild, who = document.createElement("span"); who.textContent = ` ${u.it.name}`;
-  said.replaceChildren(t("Removed"), who, ".");
+  const who = document.createElement("span"); who.textContent = ` ${u.it.name}`;
+  bar.firstChild.replaceChildren(t("Removed"), who, ".");
   for (const e of u.card.children) e.inert = true; // the emptied photo and its bar: out of reach, Undo in
-  u.card.classList.add("gone"); u.card.append(bar); bar.hidden = false;
-  const ring = bar.querySelector(".ring circle"); ring.style.animation = "none"; void ring.getBoundingClientRect(); ring.style.animation = ""; // restart the countdown
-  undoLeft = UNDO_MS; undoClock();
+  u.card.classList.add("gone"); u.card.append(bar);
+  btn.addEventListener("click", () => { tick(); undoRemove(u); });
+  bar.addEventListener("keydown", (e) => { if (e.key === "Escape") settle(u); });
+  // Hover or focus on the button itself pauses its time (Kevin, 2026-11-30), not on the whole cell.
+  for (const ev of ["pointerenter", "focusin"]) btn.addEventListener(ev, () => pauseUndo(u));
+  for (const ev of ["pointerleave", "focusout"]) btn.addEventListener(ev, () => setTimeout(() => undoClock(u), 0));
+  undos.push(u); u.left = UNDO_MS; undoClock(u);
+  return u;
 }
 function closeUndo(u) {
-  const bar = $("undo");
-  bar.hidden = true; document.body.append(bar);
+  u.bar.remove();
   u.card.classList.remove("gone"); for (const e of u.card.children) e.inert = false;
 }
-// The deadline is a timer. Hover or focus on the Undo button itself pauses it (Kevin, 2026-11-30), not on its cell.
-const UNDO_MS = 5000;
-let undoTimer = 0, undoLeft = 0, undoAt = 0;
-function undoClock() {
-  clearTimeout(undoTimer); undoTimer = 0;
-  if (!pendingUndo || $("undobtn").matches(":hover, :focus")) return;
-  undoAt = performance.now();
-  undoTimer = setTimeout(() => { undoTimer = 0; if (pendingUndo) settle(pendingUndo, true); }, undoLeft);
+function undoClock(u) {
+  clearTimeout(u.timer); u.timer = 0;
+  if (!undos.includes(u) || u.btn.matches(":hover, :focus")) return;
+  u.since = performance.now();
+  u.timer = setTimeout(() => { u.timer = 0; settle(u, true); }, u.left);
 }
-for (const ev of ["pointerenter", "focusin"]) $("undobtn").addEventListener(ev, () => { if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; undoLeft = Math.max(0, undoLeft - (performance.now() - undoAt)); } });
-for (const ev of ["pointerleave", "focusout"]) $("undobtn").addEventListener(ev, () => setTimeout(undoClock, 0));
+function pauseUndo(u) {
+  if (!u.timer) return;
+  clearTimeout(u.timer); u.timer = 0; u.left = Math.max(0, u.left - (performance.now() - u.since));
+}
 function settle(u, fade = false) {
-  if ($("undo").contains(document.activeElement)) (u.near?.isConnected ? u.near : $("pick")).focus({ preventScroll: true }); // Undo goes: focus moves on
+  const i = undos.indexOf(u); if (i < 0) return;
+  undos.splice(i, 1); clearTimeout(u.timer);
+  if (u.bar.contains(document.activeElement)) (u.near?.isConnected ? u.near : $("pick")).focus({ preventScroll: true }); // Undo goes: focus moves on
   // When its time runs out, the cell fades (Undo with it) and the cards after it glide into place (Kevin, 2026-11-30:
-  // the end was jarring). At once when another removal needs it gone now.
+  // the end was jarring). At once when it must go now (Escape).
   const glide = fade && !REDUCED.matches;
-  if (pendingUndo === u) { pendingUndo = null; if (!glide) closeUndo(u); }
   const go = () => {
-    if ($("undo").parentNode === u.card) closeUndo(u); // unless a newer removal has it already
-    u.card.classList.remove("leaving");
+    u.bar.remove(); u.card.classList.remove("leaving");
     if (!u.card.parentNode || items.includes(u.it)) return;
     const g = $("grid"), before = new Map();
     if (glide) for (const e of g.children) if (e !== u.card && e.matches(".card, .adcard, .spare, .allrow")) before.set(e, e.getBoundingClientRect());
@@ -1399,21 +1403,23 @@ function settle(u, fade = false) {
       if (Math.abs(dx) + Math.abs(dy) > 1) e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 350, easing: "cubic-bezier(.2, .9, .3, 1)" });
     }
   };
-  if (glide) { u.card.classList.add("gone", "leaving"); setTimeout(go, 250); } else go();
+  if (glide) { u.card.classList.add("leaving"); setTimeout(go, 250); } else go();
   const { it } = u; it.gen = -1;
   for (const url of [it.previewUrl, it.fullUrl, it.gifUrl]) if (url) URL.revokeObjectURL(url);
   unshow(it);
 }
-function undoRemove() {
-  const u = pendingUndo; if (!u) return;
-  pendingUndo = null; closeUndo(u);
+function undoRemove(u = undos.at(-1)) { // Cmd/Ctrl+Z: the latest removal
+  const i = undos.indexOf(u); if (i < 0) return;
+  undos.splice(i, 1); clearTimeout(u.timer); closeUndo(u);
   const { it, card, at, nextCard, prevCard } = u, g = $("grid");
   // Its cell never went; if it did after all, back between the photos it sat between.
   if (card.parentNode === g) {}
   else if (nextCard?.parentNode === g) g.insertBefore(card, nextCard);
   else if (prevCard?.parentNode === g) prevCard.after(card);
   else g.insertBefore(card, gridEnd());
-  items.splice(Math.min(at, items.length), 0, it);
+  // Back at its place among the photos: count the photos before its card (others may have gone meanwhile).
+  let k = 0; for (const e of g.children) { if (e === card) break; if (e.matches(".card") && items.some((x) => x.el.card === e)) k++; }
+  items.splice(Math.min(k, items.length), 0, it);
   it.filed = false; // its stored file was deleted on Remove: write it again, not only its state
   show(); keep(it); sync(); dbg("undo");
   clearInterval(it.quip);
@@ -1426,12 +1432,10 @@ function undoRemove() {
   else if (it.mask) drawCard(it); else if (!it.failed) run();
   it.el.card.querySelector(".x")?.focus({ preventScroll: true });
 }
-$("undobtn").addEventListener("click", () => { tick(); undoRemove(); });
-$("undo").addEventListener("keydown", (e) => { if (e.key === "Escape" && pendingUndo) settle(pendingUndo); });
 let keyAt = -1e9; // the last Enter or Space: a Remove pressed from the keyboard sends focus to Undo
 addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") keyAt = performance.now(); }, true);
 addEventListener("keydown", (e) => {
-  if (pendingUndo && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !/input|textarea/i.test(e.target.tagName)) { e.preventDefault(); undoRemove(); }
+  if (undos.length && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !/input|textarea/i.test(e.target.tagName)) { e.preventDefault(); undoRemove(); }
 });
 
 // An ad showing this photo moves to another cut-out.
@@ -1530,12 +1534,19 @@ async function run() {
   preparePngs(); // after the batch: don't compete with the model
 }
 
+// A photo done in under QUIP_AFTER (a computer's GPU: about 0.3 s) never shows the wave, the quip or the light: in a
+// batch they hopped from card to card twice a second (Kevin, 2026-11-30: "jittery/headache-inducing"). The card stays
+// as it waited until then. clearInterval also clears the pending timeout (one list of timers).
+const QUIP_AFTER = 700;
 function startQuips(it, list = QUIPS) {
-  it.el.card.classList.remove("queued");
   let line = Math.floor(Math.random() * list.length);
-  say(it, list[line]);
   clearInterval(it.quip);
-  it.quip = setInterval(() => { if (!it.failed) say(it, list[++line % list.length]); }, 1600);
+  it.quip = setTimeout(() => {
+    if (it.failed) return;
+    it.el.card.classList.remove("queued");
+    say(it, list[line]);
+    it.quip = setInterval(() => { if (!it.failed) say(it, list[++line % list.length]); }, 1600);
+  }, QUIP_AFTER);
 }
 // One line of status in the bar (each new line rises in); the card shows the bar's status instead of its controls.
 function say(it, text) {
@@ -2283,6 +2294,7 @@ function drawMug(c, src) {
   x.fillStyle = inside; x.beginPath(); x.ellipse(cx, rimY + ry * 0.08, R * 0.9, ry * 0.78, 0, 0, Math.PI * 2); x.fill();
 }
 
+let barDone = -1, barAt = 0, barN = 0;
 function sync() {
   const done = items.filter((i) => i.mask).length;
   // Its row is held from the second photo, so nothing moves. While photos run it is a progress bar ("3 of 8 done"),
@@ -2290,9 +2302,14 @@ function sync() {
   const all = $("all"), n = items.filter((i) => !i.failed).length, running = done < n;
   all.style.visibility = n < 2 && !running ? "hidden" : "";
   all.classList.toggle("progress", running); all.disabled = running;
+  // The bar moves at the batch's own pace: each step glides for as long as the last photo took, in a straight line, so
+  // a quick batch fills smoothly instead of jumping twice a second (Kevin, 2026-11-30).
+  const now = performance.now();
+  if (n !== barN) { barN = n; if (done === barDone) barAt = now; } // photos added: the next step's clock starts now
+  if (done !== barDone) { if (done > barDone && barDone >= 0) all.style.setProperty("--dur", `${Math.round(Math.min(2500, Math.max(250, now - barAt)))}ms`); barDone = done; barAt = now; }
   all.style.setProperty("--pct", `${n ? (100 * done) / n : 0}%`);
   if (!all.hasAttribute("aria-busy")) all.textContent = running ? t("{i} of {n} done", { i: done, n }) : t("Download all ({n})", { n: done }); // not over "Preparing 3 of 8…"
-  const cells = items.length + (pendingUndo ? 1 : 0); // a removed photo's cell, held for Undo, still counts: nothing moves
+  const cells = items.length + undos.length; // removed photos' cells, held for Undo, still count: nothing moves
   $("tools").hidden = cells < 2; // reserve the row early so the cards don't jump
   if (!cells) document.body.classList.remove("has-work");
   try { localStorage.setItem("gb-kept", String(items.length)); } catch {} // early.js: start in the photos layout next visit

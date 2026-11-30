@@ -213,7 +213,8 @@ without a visit; private windows refuse Blobs, so nothing is kept there.
   square and sized to fit; a batch appears at once, in the order picked, and processing goes top-left first. The grid
   fits down to 84 px cards (a phone in portrait fits 12, 3 x 4, with Download all in sight); past that it scrolls and
   Download all sticks to its bottom edge. The grid uses the window's width (up to 1800 px).
-- Only the photo being worked on waves and shows a quip; waiting cards stay still. It is the lightest photo on screen,
+- Only the photo being worked on waves and shows a quip; waiting cards stay still. Not before it has taken 0.7 s
+  (`QUIP_AFTER`; Kevin, 2026-11-30: on a computer they hopped from card to card twice a second). It is the lightest photo on screen,
   with a soft light sweeping across it. The wave and quip live in the card's bar (where
   Download appears when done), never on the photo: the subject is what stays (Kevin, 2026-11-21). Phone cards (165 px
   and under) hide remove while working so the quip gets the room; the smallest cards show only the wave. A quip can
@@ -233,14 +234,17 @@ without a visit; private windows refuse Blobs, so nothing is kept there.
   unlike the rest): the photo goes, its cell stays as a dashed outline with Undo alone (outlined, like Paste,
   with a ring that runs down), and nothing else moves; then the cell fades and the cards after it glide into place
   (Kevin, 2026-11-30: without the ring the end was jarring). Hover or focus on the button itself pauses it; Cmd/Ctrl+Z works. The deadline
-  is a JS timer (`UNDO_MS`). Undo also finishes a photo removed mid-run. One at a time. Removing frees the
+  is a JS timer (`UNDO_MS`). Undo also finishes a photo removed mid-run. Each removed photo has its own Undo and time
+  (Kevin, 2026-11-30: several in a row ended the others early; the last one brought the empty page back); Cmd/Ctrl+Z
+  undoes the latest. Removing frees the
   bitmap, moves any ad card showing it to another cut-out, and focuses the next card (Undo, from the keyboard).
 - Messages sit next to what they're about (Kevin, 2026-11-21), one look everywhere: `tell(msg, button)` in app.js shows one
   bubble pointing at the button (adding photos: Choose photos/Paste, above them once photos are up; a failed save:
   that Download; a failed zip: Download all), placed again on every layout. An add-photos bubble closes when photos
   arrive. Trouble with one photo stays on its card. No bottom toast; zip progress is on Download all.
 - Download all's row is held from the second photo, so nothing moves. While photos run it is a quiet progress bar
-  ("3 of 9 done", `.progress`); it becomes the button once every photo is done (Kevin, 2026-11-25: no empty band). Download and Download all shimmer while a big PNG or the zip is built; repeat taps don't start it again.
+  ("3 of 9 done", `.progress`), filling in a straight line at the batch's own pace (each step lasts as long as the
+  last photo took); it becomes the button once every photo is done (Kevin, 2026-11-25: no empty band). Download and Download all shimmer while a big PNG or the zip is built; repeat taps don't start it again.
 - The empty page grows with big windows (Kevin, 2026-11-24: "more space between elements"): headline up to 116 px, buttons
   up to 60 px, gaps by window height (style.css, after "Empty page"); phones keep the base sizes.
 - Short screens (height 520 px or less): the wordmark sits left of the buttons, the privacy note is hidden, spacing

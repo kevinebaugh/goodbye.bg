@@ -281,7 +281,7 @@ body:not(.has-work) .foot { max-width: 640px; font-size: clamp(12px, 1.9vh, 14px
 .ring { width: 16px; height: 16px; flex: none; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 44; stroke-dashoffset: 0;
   animation: undoDrain 5s linear forwards; }
-#undobtn:hover .ring circle, #undobtn:focus .ring circle { animation-play-state: paused; }
+.undo .btn:hover .ring circle, .undo .btn:focus .ring circle { animation-play-state: paused; }
 @keyframes undoDrain { to { stroke-dashoffset: 44; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -382,7 +382,7 @@ body.app.has-work.packed .foot { display: none; }
 /* While photos run, Download all's row is a quiet progress bar; it turns into the button when the last one is done. */
 .allrow .btn.progress, .allrow .btn.progress:disabled { opacity: 1; cursor: default; color: var(--ink); border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   background: linear-gradient(color-mix(in srgb, var(--accent) 40%, transparent), color-mix(in srgb, var(--accent) 40%, transparent)) no-repeat 0 0 / var(--pct, 0%) 100%, transparent;
-  transition: background-size .5s cubic-bezier(.2, .9, .3, 1), border-color .2s; font-variant-numeric: tabular-nums; }
+  transition: background-size var(--dur, .5s) linear, border-color .2s; font-variant-numeric: tabular-nums; }
 .allrow .btn:not(.progress) { animation: ready .35s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes ready { from { transform: scale(.97); } }
 /* With photos on screen the add buttons step down a size, so the cards get the room. */

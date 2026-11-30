@@ -462,17 +462,31 @@ try {
     const pos = () => p.ev(`${CARDS}.map((c) => { const r = c.getBoundingClientRect(); return Math.round(r.x) + "," + Math.round(r.y); }).join(" ")`);
     const was = await pos();
     await click(p, "#grid > .card:nth-of-type(2) .x");
-    await p.until(`document.querySelectorAll("#grid > .card:not(.gone)").length === 2 && document.getElementById("undo").parentNode === document.querySelector("#grid > .card.gone")`, 3000, "photo gone, Undo in its cell");
+    await p.until(`document.querySelectorAll("#grid > .card:not(.gone)").length === 2 && document.querySelector("#grid > .card.gone .undo")`, 3000, "photo gone, Undo in its cell");
     const kept = was.split(" "); kept.splice(1, 1);
     assert(await pos() === kept.join(" "), `cards moved while Undo was up: ${was} -> ${await pos()}`);
-    await click(p, "#undobtn");
-    await p.until(`document.querySelectorAll("#grid > .card:not(.gone)").length === 3 && document.getElementById("undo").hidden`, 3000, "photo back, Undo gone");
+    await click(p, "#grid > .card.gone .undo button");
+    await p.until(`document.querySelectorAll("#grid > .card:not(.gone)").length === 3 && !document.querySelector("#grid .undo")`, 3000, "photo back, Undo gone");
     const after = await names(p);
     assert(JSON.stringify(after) === JSON.stringify(before), `order ${before} -> ${after}`);
     // Undone removal is kept again: it survives a reload.
     await p.until(`(${KEPT}).then((k) => k.length === 3)`, 10000, "3 photos kept again");
     await p.reload(); await allDone(p, 3, 15000);
     assert(JSON.stringify(await names(p)) === JSON.stringify(before), "order after reload: " + (await names(p)));
+  }, ["reload: kept photos come back, CLS 0"]);
+
+  // Kevin, 2026-11-30: removing several in a row ended the others' Undo early, and removing the last brought the empty
+  // page back under a held cell. Each removal keeps its own Undo; the page stays until the last one's time is up.
+  await check("removal: several in a row each keep their Undo", async () => {
+    const before = await names(p);
+    for (let k = 0; k < 3; k++) { await click(p, "#grid > .card:not(.gone) .x"); await sleep(400); }
+    const s = await p.ev(`({ undos: document.querySelectorAll("#grid > .card.gone .undo").length, photos: document.querySelectorAll("#grid > .card:not(.gone)").length, work: document.body.classList.contains("has-work") })`);
+    assert(s.undos === 3 && s.photos === 0 && s.work, "after 3 removals: " + JSON.stringify(s));
+    for (let k = 0; k < 3; k++) await p.ev(`document.querySelector("#grid > .card.gone .undo button").click(), true`);
+    await p.until(`document.querySelectorAll("#grid > .card:not(.gone)").length === 3 && !document.querySelector("#grid .undo")`, 3000, "all 3 back");
+    const after = await names(p);
+    assert(JSON.stringify(after) === JSON.stringify(before), `order ${before} -> ${after}`);
+    noErrors(p);
   }, ["reload: kept photos come back, CLS 0"]);
 
   await check("removal: a removed photo stays gone after a reload", async () => {
@@ -758,16 +772,16 @@ try {
       for (const [w, h] of [[844, 390], [390, 844]]) { await turn(m, w, h); await laidOut(m, `${n} photos, done, ${w}x${h}`); }
       // Remove one upright: Undo holds its cell, also after a turn and back.
       await click(m, "#grid > .card:nth-of-type(2) .x");
-      await m.until(`!document.getElementById("undo").hidden && document.getElementById("undo").closest(".card.gone") && getComputedStyle(document.getElementById("undo")).opacity === "1"`, 3000, "Undo in the photo's cell");
-      await m.ev(`document.getElementById("undobtn").focus()`); // focus holds its countdown
+      await m.until(`document.querySelector("#grid > .card.gone .undo") && getComputedStyle(document.querySelector("#grid > .card.gone .undo")).opacity === "1"`, 3000, "Undo in the photo's cell");
+      await m.ev(`document.querySelector("#grid > .card.gone .undo button").focus()`); // focus holds its countdown
       for (const [w, h] of [[390, 844], [844, 390], [390, 844]]) { await turn(m, w, h); await laidOut(m, `${n - 1} photos, Undo up, ${w}x${h}`); }
-      await click(m, "#undobtn");
-      await m.until(`document.querySelectorAll("#grid > .card:not(.gone)").length === ${n} && document.getElementById("undo").hidden`, 3000, "the photo back");
+      await click(m, "#grid > .card.gone .undo button");
+      await m.until(`document.querySelectorAll("#grid > .card:not(.gone)").length === ${n} && !document.querySelector("#grid .undo")`, 3000, "the photo back");
       // Remove one on its side, then upright again.
       await turn(m, 844, 390); await laidOut(m, `${n} photos, on its side`);
       await click(m, "#grid > .card:nth-of-type(1) .x");
-      await m.until(`!document.getElementById("undo").hidden && document.getElementById("undo").closest(".card.gone") && getComputedStyle(document.getElementById("undo")).opacity === "1"`, 3000, "Undo in the photo's cell, on its side");
-      await m.ev(`document.getElementById("undobtn").focus()`);
+      await m.until(`document.querySelector("#grid > .card.gone .undo") && getComputedStyle(document.querySelector("#grid > .card.gone .undo")).opacity === "1"`, 3000, "Undo in the photo's cell, on its side");
+      await m.ev(`document.querySelector("#grid > .card.gone .undo button").focus()`);
       await laidOut(m, `${n - 1} photos, removed on its side`);
       await turn(m, 390, 844); await laidOut(m, `${n - 1} photos, upright again, Undo up`);
       const cols = await m.ev(`document.getElementById("main").style.getPropertyValue("--cols") + " x " + document.getElementById("main").style.getPropertyValue("--p")`);
@@ -930,10 +944,11 @@ try {
   // votes (it came back with the old 👎 lit and both off: no vote, and no second 👎 to restore the first result).
   await check("👎, Remove, Undo after the retry: the new result can be rated", async () => {
     if (engine !== "gpu") return { skip: "needs the GPU engine's zoomed retry (the CPU retry outlasts Undo)" };
-    await d.ev(`(() => { const c = document.querySelector("#grid > .card:nth-of-type(2)"); window.__c = c; c.querySelector(".rate:last-child").click(); c.querySelector(".x").click(); document.getElementById("undobtn").focus(); return true; })()`);
-    assert(await d.ev(`__c.classList.contains("gone") && __c.classList.contains("working")`), "the card was not removed mid-retry");
+    await d.ev(`(() => { const c = document.querySelector("#grid > .card:nth-of-type(2)"); window.__c = c; c.querySelector(".rate:last-child").click(); c.querySelector(".x").click(); document.querySelector("#grid > .card.gone .undo button").focus(); return true; })()`);
+    assert(await d.ev(`__c.classList.contains("gone")`), "the card was not removed mid-retry");
+    await sleep(1500); // the retry runs (a quick one never shows "working": QUIP_AFTER)
     await d.until(`!__c.classList.contains("working")`, 30000, "the retry back");
-    await click(d, "#undobtn");
+    await click(d, "#grid > .card.gone .undo button");
     await d.until(`!__c.classList.contains("gone")`, 3000, "the card back");
     const s = await d.ev(`(() => { const [up, down] = __c.querySelectorAll(".rate"); return { up: !up.disabled && up.style.visibility !== "hidden", down: !down.disabled && !down.classList.contains("chosen"), dl: !__c.querySelector(".dl").disabled }; })()`);
     assert(s.up && s.down && s.dl, "after Undo: " + JSON.stringify(s));
