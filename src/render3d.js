@@ -232,34 +232,82 @@ function tote(art, dark) {
 }
 
 // ---------- t-shirt: laid flat on the floor, soft folds, the print on the chest ----------
+// Kevin, 2026-11-30: "Doesn't look like a realistic shirt." What says tee: a cut with curves (sloped shoulders, sleeves
+// angled down, a slightly curved hem), a ribbed collar with the inside of the back showing, stitched hems, and a crisp
+// shadow along its edge rather than a halo.
+function teePath(x, n) {
+  const P = (u, v) => [u * n, v * n];
+  x.beginPath();
+  x.moveTo(...P(0.385, 0.045));
+  x.quadraticCurveTo(...P(0.5, 0.075), ...P(0.615, 0.045)); // back of the neck
+  x.quadraticCurveTo(...P(0.7, 0.07), ...P(0.79, 0.1)); // shoulder
+  x.quadraticCurveTo(...P(0.9, 0.16), ...P(0.975, 0.3)); // top of the sleeve
+  x.lineTo(...P(0.875, 0.395)); // cuff
+  x.quadraticCurveTo(...P(0.8, 0.33), ...P(0.765, 0.3)); // under the arm
+  x.quadraticCurveTo(...P(0.75, 0.62), ...P(0.775, 0.95)); // side
+  x.quadraticCurveTo(...P(0.5, 0.975), ...P(0.225, 0.95)); // hem
+  x.quadraticCurveTo(...P(0.25, 0.62), ...P(0.235, 0.3));
+  x.quadraticCurveTo(...P(0.2, 0.33), ...P(0.125, 0.395));
+  x.lineTo(...P(0.025, 0.3));
+  x.quadraticCurveTo(...P(0.1, 0.16), ...P(0.21, 0.1));
+  x.quadraticCurveTo(...P(0.3, 0.07), ...P(0.385, 0.045));
+  x.closePath();
+}
 function shirt(art, dark) {
-  const S = 3, scene = studio(0, dark ? 0.5 : 0.28);
-  // The silhouette as an alpha mask on a finely divided sheet, so folds can bend it.
-  const n = 512, m = new OffscreenCanvas(n, n), x = m.getContext("2d"), P = (u, v) => [u * n, v * n];
-  x.fillStyle = "#fff"; x.beginPath(); x.moveTo(...P(0.37, 0.04)); x.quadraticCurveTo(...P(0.5, 0.14), ...P(0.63, 0.04));
-  for (const [u, v] of [[0.84, 0.1], [1, 0.32], [0.87, 0.41], [0.79, 0.33], [0.79, 0.97], [0.21, 0.97], [0.21, 0.33], [0.13, 0.41], [0, 0.32], [0.16, 0.1]]) x.lineTo(...P(u, v));
-  x.closePath(); x.fill();
-  const mask = new CanvasTexture(m);
-  const geo = new PlaneGeometry(S, S, 90, 90), pos = geo.attributes.position;
+  const S = 3, scene = studio(0, 0);
+  scene.userData.floor = null; // its own shadow below, not the blob
+  const n = 1024, base = dark ? "#1d2122" : "#f4f4f0", shade = (k) => `rgba(0,0,0,${dark ? k * 1.6 : k})`;
+  // Colour: the cloth, the inside of the back in the neck opening, the collar rib, stitching at cuffs and hem.
+  const c = new OffscreenCanvas(n, n), x = c.getContext("2d"), P = (u, v) => [u * n, v * n];
+  teePath(x, n); x.fillStyle = base; x.fill();
+  x.save(); teePath(x, n); x.clip();
+  x.beginPath(); x.moveTo(...P(0.385, 0.045)); x.quadraticCurveTo(...P(0.5, 0.075), ...P(0.615, 0.045));
+  x.quadraticCurveTo(...P(0.5, 0.165), ...P(0.385, 0.045)); x.fillStyle = shade(0.16); x.fill(); // inside of the back
+  x.lineCap = "round";
+  x.beginPath(); x.moveTo(...P(0.385, 0.045)); x.quadraticCurveTo(...P(0.5, 0.165), ...P(0.615, 0.045));
+  x.lineWidth = n * 0.022; x.strokeStyle = shade(0.07); x.stroke(); // the rib
+  x.lineWidth = n * 0.0025; x.strokeStyle = shade(0.14);
+  for (const k of [-0.009, 0.009]) { x.beginPath(); x.moveTo(...P(0.385, 0.045 + k)); x.quadraticCurveTo(...P(0.5, 0.165 + k), ...P(0.615, 0.045 + k)); x.stroke(); }
+  x.setLineDash([n * 0.008, n * 0.006]); x.lineWidth = n * 0.002; x.strokeStyle = shade(0.2);
+  const seam = (pts) => { x.beginPath(); x.moveTo(...P(...pts[0])); for (const q of pts.slice(1)) x.lineTo(...P(...q)); x.stroke(); };
+  seam([[0.958, 0.315], [0.86, 0.405]]); seam([[0.042, 0.315], [0.14, 0.405]]); // cuffs
+  x.beginPath(); x.moveTo(...P(0.228, 0.925)); x.quadraticCurveTo(...P(0.5, 0.95), ...P(0.772, 0.925)); x.stroke(); // hem
+  x.setLineDash([]);
+  // Soft shading: a little darker toward the sides, the sleeves' underside and the hem.
+  const gx = x.createLinearGradient(0, 0, n, 0); gx.addColorStop(0, shade(0.06)); gx.addColorStop(0.3, shade(0)); gx.addColorStop(0.7, shade(0)); gx.addColorStop(1, shade(0.06));
+  x.fillStyle = gx; x.fillRect(0, 0, n, n);
+  x.restore();
+  const map = texture(c);
+  const geo = new PlaneGeometry(S, S, 110, 110), pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const u = pos.getX(i) / S, v = pos.getY(i) / S;
-    pos.setZ(i, (noise2(u * 4 + 2, v * 3) - 0.5) * 0.09 + (noise2(u * 10, v * 10 + 5) - 0.5) * 0.02 + Math.exp(-((u - 0.18) ** 2) * 60) * 0.03);
+    pos.setZ(i, (noise2(u * 4 + 2, v * 3) - 0.5) * 0.07 + (noise2(u * 10, v * 10 + 5) - 0.5) * 0.015);
   }
   geo.computeVertexNormals();
-  weave.repeat.set(14, 14);
-  const fabric = new MeshStandardMaterial({ color: new Color(dark ? 0x1b1e1f : 0xf6f6f3), alphaMap: mask, alphaTest: 0.5, roughness: 0.92, normalMap: weave, normalScale: new Vector2(0.45, 0.45), side: DoubleSide });
+  weave.repeat.set(18, 18);
+  const fabric = new MeshStandardMaterial({ map, alphaTest: 0.5, roughness: 0.95, normalMap: weave, normalScale: new Vector2(0.35, 0.35), envMapIntensity: 0.5 });
   const tee = new Mesh(geo, fabric);
-  // Print on the chest: same folded sheet, a hair above it, UVs covering only the chest area.
-  const [pw, ph] = fit(art, 0.48, 0.5);
-  const top = 0.18; // from the collar down, as a fraction of the sheet
+  // Print on the chest: same folded sheet, a hair above it, UVs covering only the chest area. Unlit: lying flat it faces
+  // the light, and lit prints came out pale.
+  const [pw, ph] = fit(art, 0.4, 0.44);
+  const top = 0.2; // from the collar down, as a fraction of the sheet
   const pgeo = geo.clone(), ppos = pgeo.attributes.position, uv = pgeo.attributes.uv;
   for (let i = 0; i < ppos.count; i++) {
     const u = ppos.getX(i) / S + 0.5, v = 0.5 - ppos.getY(i) / S;
     ppos.setZ(i, ppos.getZ(i) + 0.004);
     uv.setXY(i, (u - (0.5 - pw / 2)) / pw, 1 - (v - top) / ph);
   }
-  const print = new Mesh(pgeo, inkMaterial(art, { roughness: 0.85, normalMap: weave, normalScale: new Vector2(0.25, 0.25) }));
-  const g = new Group(); g.add(tee, print);
+  const ink = new MeshBasicMaterial({ map: texture(art), transparent: true, alphaTest: 0.02, toneMapped: false });
+  ink.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\nif (vMapUv.x < 0.0 || vMapUv.x > 1.0 || vMapUv.y < 0.0 || vMapUv.y > 1.0) discard;"); };
+  ink.color.setScalar(0.94); // ink sits in cotton: a touch less bright than the screen
+  const print = new Mesh(pgeo, ink);
+  // A crisp shadow along the edge, barely blurred, nudged away from the light.
+  const pad = Math.round(n * 0.03), sc = new OffscreenCanvas(n + pad * 2, n + pad * 2), sx = sc.getContext("2d");
+  sx.filter = `blur(${Math.round(n * 0.008)}px)`; sx.translate(pad, pad); teePath(sx, n); sx.fillStyle = "#000"; sx.fill();
+  const k = (n + pad * 2) / n, shadow = new Mesh(new PlaneGeometry(S * k, S * k),
+    new MeshBasicMaterial({ map: texture(sc), transparent: true, opacity: dark ? 0.55 : 0.22, depthWrite: false, toneMapped: false }));
+  shadow.position.set(0.04, -0.05, -0.05);
+  const g = new Group(); g.add(shadow, tee, print);
   g.rotation.x = -Math.PI / 2; g.rotation.z = 0.06; g.position.y = 0.06;
   scene.add(g);
   return { scene, target: new Vector3(0, 0, 0.05), halfW: S * 0.5, halfH: S * 0.5, dir: new Vector3(0, 2.6, 0.9) };
