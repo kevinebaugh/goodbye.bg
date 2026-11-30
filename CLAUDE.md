@@ -7,7 +7,8 @@ zero friction: fun copy and small animations are fine, delays and popups are not
 
 Measurements and the history behind the decisions below: `docs/history.md`. Other docs: `docs/birefnet.md`,
 `docs/quality-1000.md`, `docs/quality-products.md`, `docs/platforms-and-phone-model.md`, `docs/removebg-parity.md`,
-`docs/zazzle-cap.md`, `docs/ads.md`, `docs/seo.md`, `docs/launch-drafts.md`, `docs/domain-cutover.md`, `docs/i18n.md`.
+`docs/zazzle-cap.md`, `docs/ads.md`, `docs/seo.md`, `docs/launch-drafts.md`, `docs/domain-cutover.md`, `docs/i18n.md`,
+`docs/test-plan.md` (journeys, motion audit, contact sheet).
 
 ## Commands
 
