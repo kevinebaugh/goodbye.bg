@@ -230,9 +230,10 @@ without a visit; private windows refuse Blobs, so nothing is kept there.
   full-size PNG). Safari ignores `touch-action` for double taps, so app.js swallows a second tap within 350 ms.
 - Hover effects only on devices with a real pointer (phones keep :hover after a tap).
 - Remove can be undone for 5 s, in place (Kevin, 2026-11-30, replacing 2026-11-21's pill at the bottom, which felt
-  unlike the rest): the photo goes, its cell stays as a dashed outline with "Removed." and Undo (outlined, like Paste),
-  and nothing else moves; then the outline fades and the grid closes up. Hover or focus pauses it; Cmd/Ctrl+Z works. The
-  deadline is a JS timer (`UNDO_MS`). Undo also finishes a photo removed mid-run. One at a time. Removing frees the
+  unlike the rest): the photo goes, its cell stays as a dashed outline with "Removed." and Undo (outlined, like Paste,
+  with a ring that runs down), and nothing else moves; then the cell fades and the cards after it glide into place
+  (Kevin, 2026-11-30: without the ring the end was jarring). Hover or focus pauses it; Cmd/Ctrl+Z works. The deadline
+  is a JS timer (`UNDO_MS`). Undo also finishes a photo removed mid-run. One at a time. Removing frees the
   bitmap, moves any ad card showing it to another cut-out, and focuses the next card (Undo, from the keyboard).
 - Messages sit next to what they're about (Kevin, 2026-11-21), one look everywhere: `tell(msg, button)` in app.js shows one
   bubble pointing at the button (adding photos: Choose photos/Paste, above them once photos are up; a failed save:
@@ -328,7 +329,8 @@ and redirects; a POST there counts the card being shown ('adseen').
 - Other partners, GIFs, or `?zazzlecap=0`: the partner opens in a new tab and this tab saves the cut-out on the card
   (`artIt`) as the see-through PNG Download saves (`png`): a download on computers; on phones the share sheet first
   (Safari won't save from a tab that went to the background), then the partner (tested in the iOS Simulator).
-- Ad blockers hide the card and block `/go/` beacons; that is the visitor's choice, so we don't work around it. A
+- Ad blockers hide the card and block `/go/` beacons; that is the visitor's choice, so we don't work around it. A hidden
+  card (seen on an off-screen probe, `adsHidden`) turns ads off for the visit, so no empty cell is kept for one. A
   failing card is reported as 'ad-failed' or 'mug-failed'. EthicalAds: see `docs/ads.md`.
 
 ## Languages (on main since 2026-11-22, not yet reviewed by native speakers)

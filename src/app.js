@@ -1361,6 +1361,7 @@ function offerUndo(u) {
   said.replaceChildren(t("Removed"), who, ".");
   for (const e of u.card.children) e.inert = true; // the emptied photo and its bar: out of reach, Undo in
   u.card.classList.add("gone"); u.card.append(bar); bar.hidden = false;
+  const ring = bar.querySelector(".ring circle"); ring.style.animation = "none"; void ring.getBoundingClientRect(); ring.style.animation = ""; // restart the countdown
   undoLeft = UNDO_MS; undoClock();
 }
 function closeUndo(u) {
@@ -1381,10 +1382,25 @@ for (const ev of ["pointerenter", "focusin"]) $("undo").addEventListener(ev, () 
 for (const ev of ["pointerleave", "focusout"]) $("undo").addEventListener(ev, () => setTimeout(undoClock, 0));
 function settle(u, fade = false) {
   if ($("undo").contains(document.activeElement)) (u.near?.isConnected ? u.near : $("pick")).focus({ preventScroll: true }); // Undo goes: focus moves on
-  if (pendingUndo === u) { pendingUndo = null; closeUndo(u); }
-  // The empty cell fades, then the grid closes up (at once when another removal or Undo needs it gone now).
-  const go = () => { u.card.classList.remove("leaving"); if (u.card.parentNode && !items.includes(u.it)) { u.card.remove(); sync(); } };
-  if (fade && !REDUCED.matches) { u.card.classList.add("gone", "leaving"); setTimeout(go, 200); } else go();
+  // When its time runs out, the cell fades (Undo with it) and the cards after it glide into place (Kevin, 2026-11-30:
+  // the end was jarring). At once when another removal needs it gone now.
+  const glide = fade && !REDUCED.matches;
+  if (pendingUndo === u) { pendingUndo = null; if (!glide) closeUndo(u); }
+  const go = () => {
+    if ($("undo").parentNode === u.card) closeUndo(u); // unless a newer removal has it already
+    u.card.classList.remove("leaving");
+    if (!u.card.parentNode || items.includes(u.it)) return;
+    const g = $("grid"), before = new Map();
+    if (glide) for (const e of g.children) if (e !== u.card && e.matches(".card, .adcard, .spare, .allrow")) before.set(e, e.getBoundingClientRect());
+    u.card.remove(); sync();
+    if (!glide) return;
+    layout(); // now, not next frame: where each card lands
+    for (const [e, r] of before) {
+      const n = e.getBoundingClientRect(), dx = r.left - n.left, dy = r.top - n.top;
+      if (Math.abs(dx) + Math.abs(dy) > 1) e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 350, easing: "cubic-bezier(.2, .9, .3, 1)" });
+    }
+  };
+  if (glide) { u.card.classList.add("gone", "leaving"); setTimeout(go, 250); } else go();
   const { it } = u; it.gen = -1;
   for (const url of [it.previewUrl, it.fullUrl, it.gifUrl]) if (url) URL.revokeObjectURL(url);
   unshow(it);
@@ -1859,7 +1875,17 @@ function adCells(n, c, k) {
 }
 // The reserved cells are empty placeholders (.spare: not a name ad blockers hide) until the first cut-out is done; then each becomes an ad card.
 const adSlots = [];
+// An ad blocker that hides the cards (goodbye.bg##.adcard) is the visitor's choice: then no ads, and no cells kept
+// empty for them (Kevin, 2026-11-30: one photo sat off centre beside an empty cell). A probe card off screen shows it
+// before any ad exists, so the photos don't move later.
+let adProbe = null;
+function adsHidden() {
+  if (!adProbe) { adProbe = document.createElement("a"); adProbe.className = "adcard"; adProbe.setAttribute("aria-hidden", "true"); adProbe.tabIndex = -1;
+    adProbe.style.cssText = "position:fixed;left:-99px;top:-99px;width:1px;height:1px;animation:none"; document.body.append(adProbe); }
+  return getComputedStyle(adProbe).display === "none" || (adEls[0] && getComputedStyle(adEls[0]).display === "none");
+}
 function placeAds(n, c, k) {
+  if (k && adsHidden()) { adVariants = []; k = 0; requestAnimationFrame(layout); } // laid out again without them
   const at = adCells(n, c, k);
   let want = adReady() ? at.length : 0;
   if (!want) { adsAt = 0; adsQuiet = false; }

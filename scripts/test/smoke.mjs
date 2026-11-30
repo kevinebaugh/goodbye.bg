@@ -385,6 +385,23 @@ try {
     } finally { await b.close(); }
   });
 
+  // An ad blocker hiding the cards (goodbye.bg##.adcard): no ads then, and no empty cell kept for one (Kevin,
+  // 2026-11-30: one photo sat off centre beside an empty cell).
+  await check("ads: a blocker hides them, no empty cell is kept", async () => {
+    const cb = await context(), b = await page(cb);
+    try {
+      await b.go(app());
+      await b.ev(`(() => { const s = [...document.styleSheets].find((x) => { try { return x.cssRules.length; } catch { return false; } }); s.insertRule(".adcard { display: none !important; }", s.cssRules.length); return true; })()`);
+      await addPhotos(b, ["blocked"]);
+      await allDone(b, 1, 90000);
+      await sleep(2500); // past ADS_PAUSE
+      const cells = await b.ev(`[...document.getElementById("grid").children].filter((e) => e.matches(".adcard, .spare")).length`);
+      assert(cells === 0, `${cells} ad cells kept`);
+      const off = await b.ev(`(() => { const r = document.querySelector("#grid > .card").getBoundingClientRect(); return Math.round(r.left + r.width / 2 - innerWidth / 2); })()`);
+      assert(Math.abs(off) <= 2, `the photo is ${off} px off centre`);
+    } finally { await b.close(); }
+  });
+
   // Every 4 s an ad card changes product on a new element (swapProduct). In a centred last row it must keep the row's
   // shift, or it lands on the photo beside it (Kevin's iPhone, 2026-11-30: 4 photos, 3 columns).
   await check("ads: a product change keeps the centred last row", async () => {
