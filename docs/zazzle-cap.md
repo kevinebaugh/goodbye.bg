@@ -131,8 +131,10 @@ a PNG for an hour. Mitigations:
   - Opening that link, Zazzle fetched the image, and our copy returned 404 thirty seconds later.
   - Zazzle reused the image ID of an identical image fetched earlier, so it also dedupes by content.
   - Not yet tested with a real photo through the page on a phone.
-- The mug's slot is centred on the wrap, so the cut-out faces away from the handle: half visible in the "Left" view,
-  whole in the Center view. Moving it to the front for right-handed drinkers is a Zazzle-side tweak.
+- The first mug's slot was centred on the wrap, facing away from the handle, so Zazzle's default "Left" view opened on
+  the blank side (Kevin, 2026-11-30). Replaced that day by 256373752187994271: two image objects, one on each side of the
+  handle, both template objects with URL parameter `image1` (one link fills both; tested with the site icon, every view
+  shows it). The old listing 256109521733566200 is still in the store, hidden.
 
 ## 3. Copy (changed 2026-11-21)
 
@@ -162,7 +164,7 @@ one-day lifecycle rule); the FAQ now says "no one can open it after an hour and 
 
   | Product | Zazzle type | Template ID |
   |---|---|---|
-  | mug | Classic Mug 11 oz | 256109521733566200 |
+  | mug | Classic Mug 11 oz, image on both sides | 256373752187994271 |
   | sticker | 4x4 custom-cut vinyl sticker | 256879772313558885 |
   | shirt | white Hanes men's crew tee, front | 256111263575769583 |
   | tote | natural budget tote, front | 256390505328741347 |
