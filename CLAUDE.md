@@ -19,6 +19,7 @@ Measurements and the history behind the decisions below: `docs/history.md`. Othe
     npm run test         # smoke tests (about 40 s): build, serve, headless Chrome; run before pushing
     node scripts/test/offline.mjs   # offline/install test (about 1.5 min); its upgrade step edits dist/: rebuild after
     npm run indexnow     # after a deploy that changed text pages: tells Bing and others (IndexNow); -- --all for every page
+    npm run test:journeys  # seeded random action sequences, the page checked after each step (about 6 min); SEED= replays one
     npm run test:x       # WebKit (computer + iPhone) and Firefox via Playwright (about 2 min); once: npx playwright install webkit firefox
 
 Deploys: Cloudflare Pages project `goodbye-bg-git` builds from GitHub. Every push to `main`
@@ -227,12 +228,13 @@ without a visit; private windows refuse Blobs, so nothing is kept there.
   the subject's padded box is under 80% of the photo; otherwise it is a vote only, labelled "Bad result" instead of
   "Bad result, try again". A 640 result's 👎 always runs ISNet on the whole photo instead. A second 👎 restores the first result. One vote per result: the chosen emoji stays lit and
   the other steps aside; a retry that finds a new result brings both back.
-- Nothing ever overlaps the image. Every card control (crop, Download, 👍 👎, remove) lives in the bar below it.
+- Nothing ever overlaps the image. Every card control (crop, Download, 👍 👎, remove) lives in the bar below it. The
+  one exception is a removed photo: faded, with Undo over it.
 - A finished cut-out is an `<img>`, so long-press on iPhone offers Save to Photos (a press swaps in the
   full-size PNG). Safari ignores `touch-action` for double taps, so app.js swallows a second tap within 350 ms.
 - Hover effects only on devices with a real pointer (phones keep :hover after a tap).
 - Remove can be undone for 5 s, in place (Kevin, 2026-11-30, replacing 2026-11-21's pill at the bottom, which felt
-  unlike the rest): the photo goes, its cell stays as a dashed outline with Undo alone (outlined, like Paste,
+  unlike the rest): the photo goes, its cell stays as a dashed outline with the photo faded in it (so it's clear which one comes back) and Undo alone (outlined, like Paste,
   with a ring that runs down), and nothing else moves; then the cell fades and the cards after it glide into place
   (Kevin, 2026-11-30: without the ring the end was jarring). Hover or focus on the button itself pauses it; Cmd/Ctrl+Z works. The deadline
   is a JS timer (`UNDO_MS`). Undo also finishes a photo removed mid-run. Each removed photo has its own Undo and time

@@ -272,11 +272,14 @@ body:not(.has-work) .foot { max-width: 640px; font-size: clamp(12px, 1.9vh, 14px
    goes, a dashed outline holds its place with Undo for a few seconds, and nothing else moves. Then the outline fades and
    the grid closes up. Hover or focus on it pauses the time (app.js, UNDO_MS). */
 .card.gone { position: relative; background: transparent; border-style: dashed; animation: none; }
-.card.gone > .pic, .card.gone > .bar { visibility: hidden; }
+.card.gone > .bar { visibility: hidden; }
+/* The photo stays, faded, so it's clear which one Undo brings back (Kevin, 2026-11-30). */
+.card.gone > .pic { opacity: .22; filter: grayscale(.5); transition: opacity .25s ease; }
+.card.gone > .pic .busy { visibility: hidden; }
 .card.leaving { opacity: 0; transform: scale(.94); transition: opacity .25s ease, transform .25s ease; }
 .undo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2);
   padding: var(--s2); text-align: center; color: var(--muted); font-size: 14px; font-weight: 600; animation: fade .25s ease-out; }
-.undo .btn { --h: var(--h-sm); --px: 14px; --fs: 14px; gap: 6px; }
+.undo .btn { --h: var(--h-sm); --px: 14px; --fs: 14px; gap: 6px; background: var(--paper); } /* solid: it sits on the faded photo */
 /* The ring on Undo runs down the seconds left; hover or focus pauses it (the deadline itself is a timer in app.js). */
 .ring { width: 16px; height: 16px; flex: none; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 44; stroke-dashoffset: 0;

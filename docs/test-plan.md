@@ -19,6 +19,11 @@ Each of these is a class, not a one-off. The plan covers each class.
 
 ## 1. Sequences: a journey runner with invariants (automated)
 
+**Built 2026-11-30** (`npm run test:journeys`, `scripts/test/journeys.mjs`; helpers shared with the smoke suite in
+`scripts/test/harness.mjs`). First version: 14 actions, 4 sizes, light and dark; checks the empty page, held cells,
+focus, Download all's text, IndexedDB against the screen, and the `LAYOUT` audit. Proven by putting back the last-X
+bug: 3 of 6 journeys failed on it. Not yet: GIFs, broken files, paste, product clicks, offline, hidden tab.
+
 A new `scripts/test/journeys.mjs`: random but seeded sequences of real actions, with the page checked after every
 step and on every frame in between.
 
