@@ -385,6 +385,27 @@ try {
     } finally { await b.close(); }
   });
 
+  // Every 4 s an ad card changes product on a new element (swapProduct). In a centred last row it must keep the row's
+  // shift, or it lands on the photo beside it (Kevin's iPhone, 2026-11-30: 4 photos, 3 columns).
+  await check("ads: a product change keeps the centred last row", async () => {
+    const c9 = await context(), b = await page(c9, { w: 440, h: 956 });
+    try {
+      await b.go(app());
+      await addPhotos(b, ["r1", "r2", "r3", "r4"]);
+      await allDone(b, 4, 180000);
+      await b.until(`document.querySelectorAll("#grid > .adcard:not(.loading)").length === 1`, 15000, "1 ad card");
+      const row = () => b.ev(`[...document.querySelectorAll("#grid > .card, #grid > .adcard")].map((e) => e.style.translate)`);
+      const first = await row();
+      assert(first.at(-1), "the ad's last row isn't centred (the check needs it to be): " + JSON.stringify(first));
+      await b.ev(`window.__ad = document.querySelector("#grid > .adcard"), window.__swaps = 0, new MutationObserver((m) => { for (const r of m) for (const n of r.addedNodes) if (n.matches?.(".adcard") && n !== window.__ad) window.__swaps++; }).observe(document.getElementById("grid"), { childList: true })`);
+      await b.until(`window.__swaps > 0`, 12000, "the ad card changed product");
+      const tr = await row();
+      assert(JSON.stringify(tr) === JSON.stringify(first), `ad left the centred row: ${JSON.stringify(first)} -> ${JSON.stringify(tr)}`);
+      noErrors(b);
+      return `shift ${tr.at(-1)}`;
+    } finally { await b.close(); }
+  });
+
   await check("batch: 3 photos and Download all (zip names)", async () => {
     await addPhotos(p, ["two", "three"]);
     await allDone(p, 3, 120000);

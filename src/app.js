@@ -2179,6 +2179,7 @@ function swapProduct(a) {
   for (let k = 1; k < n && vi < 0; k++) { const c = (a.vi + k) % n; if (!adEls.some((o) => o !== a && o.vi === c)) vi = c; }
   if (vi < 0) return;
   let b; try { b = buildAd(vi, a.artIt, true); } catch (e) { report("ad-failed", e); return; }
+  b.style.translate = a.style.translate; // keeps its place in a centred last row (centreLastRow)
   a.replaceWith(b); adWatch.unobserve(a); adEls[at] = b; b.onScreen = a.onScreen;
 }
 // A tap on a finished photo puts it on every product card (Kevin, 2026-11-22), and the cards stop taking turns.
