@@ -1355,9 +1355,8 @@ function offerUndo(u) {
   if (pendingUndo) settle(pendingUndo);
   pendingUndo = u;
   const bar = $("undo");
-  // "Removed." on screen (camera names like IMG_4823 are noise); screen readers hear the name.
-  const said = bar.firstChild, who = document.createElement("span");
-  who.className = "sr-only"; who.textContent = ` ${u.it.name}`;
+  // Undo alone on screen (Kevin, 2026-11-30); screen readers hear "Removed" and the name.
+  const said = bar.firstChild, who = document.createElement("span"); who.textContent = ` ${u.it.name}`;
   said.replaceChildren(t("Removed"), who, ".");
   for (const e of u.card.children) e.inert = true; // the emptied photo and its bar: out of reach, Undo in
   u.card.classList.add("gone"); u.card.append(bar); bar.hidden = false;
@@ -1369,17 +1368,17 @@ function closeUndo(u) {
   bar.hidden = true; document.body.append(bar);
   u.card.classList.remove("gone"); for (const e of u.card.children) e.inert = false;
 }
-// The deadline is a timer. Hover or focus on Undo pauses it.
+// The deadline is a timer. Hover or focus on the Undo button itself pauses it (Kevin, 2026-11-30), not on its cell.
 const UNDO_MS = 5000;
 let undoTimer = 0, undoLeft = 0, undoAt = 0;
 function undoClock() {
   clearTimeout(undoTimer); undoTimer = 0;
-  if (!pendingUndo || $("undo").matches(":hover, :focus-within")) return;
+  if (!pendingUndo || $("undobtn").matches(":hover, :focus")) return;
   undoAt = performance.now();
   undoTimer = setTimeout(() => { undoTimer = 0; if (pendingUndo) settle(pendingUndo, true); }, undoLeft);
 }
-for (const ev of ["pointerenter", "focusin"]) $("undo").addEventListener(ev, () => { if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; undoLeft = Math.max(0, undoLeft - (performance.now() - undoAt)); } });
-for (const ev of ["pointerleave", "focusout"]) $("undo").addEventListener(ev, () => setTimeout(undoClock, 0));
+for (const ev of ["pointerenter", "focusin"]) $("undobtn").addEventListener(ev, () => { if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; undoLeft = Math.max(0, undoLeft - (performance.now() - undoAt)); } });
+for (const ev of ["pointerleave", "focusout"]) $("undobtn").addEventListener(ev, () => setTimeout(undoClock, 0));
 function settle(u, fade = false) {
   if ($("undo").contains(document.activeElement)) (u.near?.isConnected ? u.near : $("pick")).focus({ preventScroll: true }); // Undo goes: focus moves on
   // When its time runs out, the cell fades (Undo with it) and the cards after it glide into place (Kevin, 2026-11-30:

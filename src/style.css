@@ -281,9 +281,8 @@ body:not(.has-work) .foot { max-width: 640px; font-size: clamp(12px, 1.9vh, 14px
 .ring { width: 16px; height: 16px; flex: none; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 44; stroke-dashoffset: 0;
   animation: undoDrain 5s linear forwards; }
-.undo:hover .ring circle, .undo:focus-within .ring circle { animation-play-state: paused; }
+#undobtn:hover .ring circle, #undobtn:focus .ring circle { animation-play-state: paused; }
 @keyframes undoDrain { to { stroke-dashoffset: 44; } }
-@container (max-width: 110px) { .undo > span { display: none; } } /* the smallest cards: Undo alone */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }

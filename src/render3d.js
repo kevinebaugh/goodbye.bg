@@ -4,7 +4,7 @@
 //
 // One WebGL context for all cards: each product renders offscreen and is copied into the card's canvas.
 import {
-  ACESFilmicToneMapping, Box3, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DataTexture, DirectionalLight,
+  ACESFilmicToneMapping, BackSide, Box3, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DataTexture, DirectionalLight,
   DoubleSide, Group, LatheGeometry, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
   MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
   CircleGeometry, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3,
@@ -141,23 +141,52 @@ function mug(art, dark) {
   return { scene, target: new Vector3(0, H * 0.48, 0), halfW: R * 1.75, halfH: H * 0.62, dir: new Vector3(0, 0.55, 1) };
 }
 
-// ---------- sticker: die-cut vinyl with a white border, lying on the floor with one corner lifting ----------
+// ---------- sticker: die-cut vinyl with a white border, lying on the floor, one corner peeled back ----------
+// Kevin, 2026-11-30: "It's not clear that's a sticker." What says sticker: a crisp shadow that follows the die-cut
+// edge (not a soft blob) and a corner curling back to show the plain backing.
 function sticker(art, dark) {
   // The die-cut art: cut-out plus a white border following its outline (built in 2D, then mapped onto vinyl).
   const c = dieCut(art), w = c.width, h = c.height;
-  const map = texture(c), scene = studio(0, dark ? 0.5 : 0.3);
+  const scene = studio(0, 0);
+  scene.userData.floor = null; // its own shadow below, not the blob
   const S = 2.6, sw = (S * w) / Math.max(w, h), sh = (S * h) / Math.max(w, h);
-  const geo = new PlaneGeometry(sw, sh, 48, 48), pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) { // the bottom-right corner peels up a little
-    const u = pos.getX(i) / sw + 0.5, v = 0.5 - pos.getY(i) / sh, lift = Math.max(0, u + v - 1.35);
-    pos.setZ(i, lift * lift * 1.4);
+  // The peel starts at the sticker's own farthest point toward the bottom right (the box's corner may be empty).
+  const n = [Math.SQRT1_2, -Math.SQRT1_2], q = 64, sm = new OffscreenCanvas(q, q), sx = sm.getContext("2d");
+  sx.drawImage(c, 0, 0, q, q);
+  const px = sx.getImageData(0, 0, q, q).data;
+  let smax = -Infinity;
+  for (let j = 0; j < q; j++) for (let i = 0; i < q; i++) if (px[(j * q + i) * 4 + 3] > 128) {
+    const x = ((i + 0.5) / q - 0.5) * sw, y = (0.5 - (j + 0.5) / q) * sh;
+    smax = Math.max(smax, x * n[0] + y * n[1]);
+  }
+  const len = 0.2 * S, s0 = smax - len, r = len / (0.8 * Math.PI); // curls a little past upright: the backing shows
+  const geo = new PlaneGeometry(sw, sh, 120, 120), pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), d = x * n[0] + y * n[1] - s0;
+    if (d <= 0) continue;
+    const t = d / r, move = r * Math.sin(t) - d;
+    pos.setXYZ(i, x + n[0] * move, y + n[1] * move, r * (1 - Math.cos(t)));
   }
   geo.computeVertexNormals();
-  const vinyl = new MeshPhysicalMaterial({ map, alphaTest: 0.5, side: DoubleSide, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12 });
-  const m = new Mesh(geo, vinyl);
-  m.rotation.x = -Math.PI / 2; m.rotation.z = 0.12; m.position.y = 0.01;
-  scene.add(m);
-  return { scene, target: new Vector3(0, 0, 0), halfW: S * 0.62, halfH: S * 0.5, dir: new Vector3(0, 2.2, 1.1) };
+  // The print in its own colours: lit, the flat vinyl came out pale (lying flat it faces the light and the room).
+  const vinyl = new MeshBasicMaterial({ map: texture(c), alphaTest: 0.5, toneMapped: false });
+  // The backing: the same outline in plain off-white paper.
+  const mask = new OffscreenCanvas(w, h), mx = mask.getContext("2d");
+  mx.drawImage(c, 0, 0); mx.globalCompositeOperation = "source-in"; mx.fillStyle = "#ffffff"; mx.fillRect(0, 0, w, h);
+  const back = new MeshStandardMaterial({ map: texture(mask), color: new Color(dark ? 0xc9cbc4 : 0xe4e5de), alphaTest: 0.5, side: BackSide, roughness: 0.85 });
+  const g = new Group();
+  g.add(new Mesh(geo, vinyl), new Mesh(geo, back));
+  // A crisp shadow under the edge: the outline, darkened and barely blurred, nudged away from the light.
+  const pad = Math.round(Math.max(w, h) * 0.04), sc = new OffscreenCanvas(w + pad * 2, h + pad * 2), sxx = sc.getContext("2d");
+  sxx.filter = `blur(${Math.max(1, Math.round(pad * 0.35))}px)`; sxx.drawImage(mask, pad, pad);
+  sxx.filter = "none"; sxx.globalCompositeOperation = "source-in"; sxx.fillStyle = "#000"; sxx.fillRect(0, 0, sc.width, sc.height);
+  const k = (w + pad * 2) / w, shadow = new Mesh(new PlaneGeometry(sw * k, sh * k),
+    new MeshBasicMaterial({ map: texture(sc), transparent: true, opacity: dark ? 0.55 : 0.28, depthWrite: false, toneMapped: false }));
+  shadow.position.set(0.035, -0.045, -0.004);
+  g.add(shadow);
+  g.rotation.x = -Math.PI / 2; g.rotation.z = 0.12; g.position.y = 0.01;
+  scene.add(g);
+  return { scene, target: new Vector3(0, 0.1, 0), halfW: S * 0.62, halfH: S * 0.5, dir: new Vector3(0, 2.2, 1.1) };
 }
 
 // ---------- tote: a canvas bag with a little body to it, straps front and back, the print on the front ----------

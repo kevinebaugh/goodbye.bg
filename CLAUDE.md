@@ -230,9 +230,9 @@ without a visit; private windows refuse Blobs, so nothing is kept there.
   full-size PNG). Safari ignores `touch-action` for double taps, so app.js swallows a second tap within 350 ms.
 - Hover effects only on devices with a real pointer (phones keep :hover after a tap).
 - Remove can be undone for 5 s, in place (Kevin, 2026-11-30, replacing 2026-11-21's pill at the bottom, which felt
-  unlike the rest): the photo goes, its cell stays as a dashed outline with "Removed." and Undo (outlined, like Paste,
+  unlike the rest): the photo goes, its cell stays as a dashed outline with Undo alone (outlined, like Paste,
   with a ring that runs down), and nothing else moves; then the cell fades and the cards after it glide into place
-  (Kevin, 2026-11-30: without the ring the end was jarring). Hover or focus pauses it; Cmd/Ctrl+Z works. The deadline
+  (Kevin, 2026-11-30: without the ring the end was jarring). Hover or focus on the button itself pauses it; Cmd/Ctrl+Z works. The deadline
   is a JS timer (`UNDO_MS`). Undo also finishes a photo removed mid-run. One at a time. Removing frees the
   bitmap, moves any ad card showing it to another cut-out, and focuses the next card (Undo, from the keyboard).
 - Messages sit next to what they're about (Kevin, 2026-11-21), one look everywhere: `tell(msg, button)` in app.js shows one
