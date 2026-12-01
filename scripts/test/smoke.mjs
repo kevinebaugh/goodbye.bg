@@ -749,6 +749,22 @@ try {
     return `${e1}, ${e2}`;
   });
 
+  await check("gpu gate: an Intel gen-9 GPU starts on ISNet, no BiRefNet try", async () => {
+    if (engine !== "gpu") return { skip: "no WebGPU with shader-f16 in this headless Chrome" };
+    const c6 = await context(), g = await page(c6);
+    await g.s("Page.addScriptToEvaluateOnNewDocument", { source: `if (navigator.gpu) { const r = navigator.gpu.requestAdapter.bind(navigator.gpu); navigator.gpu.requestAdapter = async (o) => { const a = await r(o); if (a) Object.defineProperty(a, "info", { value: { vendor: "intel", architecture: "gen-9" } }); return a; }; }` });
+    await g.go(`${base}/?confetti=0`);
+    await addPhotos(g, ["first"]);
+    await allDone(g, 1, 90000);
+    const e = await engineOf(g, '#grid > .card[aria-label^="first"]');
+    assert(e === "gpu", `ran on ${e}`);
+    assert(!g.errors.some((x) => x.includes("birefnet-")), "BiRefNet was tried: " + g.errors.join(" "));
+    assert(!(await g.ev(`localStorage.getItem("gb-gpu")`)), "stored a gate outcome without a step-down");
+    noErrors(g);
+    await g.close();
+    return e;
+  });
+
   // Other languages: a browser set to German gets the page in German from the first paint, with no layout shift.
   await check("i18n: a German browser gets German, from the first paint", async () => {
     const c = await context(), d = await page(c, { w: 390, h: 844, mobile: true, lang: "de-DE,de;q=0.9,en;q=0.8" });

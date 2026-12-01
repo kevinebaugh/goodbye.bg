@@ -433,6 +433,11 @@ async function pickEngine() {
   try {
     const adapter = await navigator.gpu?.requestAdapter();
     if (adapter?.info) gpuInfo = `${adapter.info.vendor || "?"} ${adapter.info.architecture || "?"}`.replace(/[^\w .-]/g, "").slice(0, 60);
+    // Intel gen-9 and older (2015 to 2020 laptops) start on ISNet: BiRefNet's start ran past its limit there and the
+    // step-down cost the first photo about 20 s (2026-12-01).
+    if (!gpuModel && !params.has("model") && adapter?.info?.vendor === "intel" && /^gen-[1-9]$/.test(adapter.info.architecture)) {
+      gpuModel = "isnet"; dbg("gpu-old-intel", { arch: adapter.info.architecture });
+    }
     if (adapter?.features.has("shader-f16")) return "gpu"; // the model is 16-bit
   } catch {}
   return "cpu";
