@@ -355,9 +355,13 @@ const mpOf = (it) => +((it.w * it.h) / 1e6).toFixed(1);
 const noteFor = (step, it) => ({ step, engine: engineTag(), dev: DEVICE, done: finished, mp: it ? mpOf(it) : 0, key: it?.key ?? null, ...(TEST && { t: 1 }) });
 const postJSON = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
 function working(step, it) {
-  note = noteFor(step, it);
+  note = { ...noteFor(step, it), hidden: document.hidden };
   saveNote();
 }
+// The note says whether the page was in the background: iOS also throws away background tabs (switching apps
+// mid-photo), which looks just like running out of memory. Such an ending is reported as "background" and isn't
+// held against the photo (Kevin, 2026-11-30: no crash was seen, the reports were most likely app switches).
+document.addEventListener("visibilitychange", () => { if (note) { note.hidden = document.hidden; dbg(document.hidden ? "tab-hidden" : "tab-visible"); } });
 // The GPU's maker and family ("apple metal-3", "nvidia ampere"), as the browser names them: the first line of a report's
 // trail, so GPU failures can be told apart by hardware. Coarse on purpose; it names no device and no person.
 let gpuInfo = "";
@@ -411,9 +415,10 @@ let crashedKey = null;
   let note = null;
   try { note = JSON.parse(localStorage.getItem(CRASH_KEY)); localStorage.removeItem(CRASH_KEY); } catch {}
   if (!note) return;
-  const { key, ...report } = note;
+  const { key, hidden, ...report } = note;
+  if (hidden) report.step = "background"; // the tab was in the background when it went: likely thrown away, not a crash
   postJSON("/api/crash", JSON.stringify(report));
-  if (key == null || !["model", "load", "gif"].includes(note.step)) return; // a crash while saving or on a 👎 retry: the photo has its result
+  if (hidden || key == null || !["model", "load", "gif"].includes(note.step)) return; // in the background, while saving or on a 👎 retry: not the photo's fault, or it has its result
   let last = null; try { last = JSON.parse(localStorage.getItem(CRASHED_KEY)); } catch {}
   const n = last?.key === key ? last.n + 1 : 1;
   try { localStorage.setItem(CRASHED_KEY, JSON.stringify({ key, n })); } catch {}
@@ -1553,7 +1558,7 @@ async function run() {
 // batch they hopped from card to card twice a second (Kevin, 2026-11-30: "jittery/headache-inducing"). The card stays
 // as it waited until then. clearInterval also clears the pending timeout (one list of timers).
 const QUIP_AFTER = 700;
-function startQuips(it, list = QUIPS) {
+function startQuips(it, list = QUIPS, after = QUIP_AFTER) {
   let line = Math.floor(Math.random() * list.length);
   clearInterval(it.quip);
   it.quip = setTimeout(() => {
@@ -1561,7 +1566,7 @@ function startQuips(it, list = QUIPS) {
     it.el.card.classList.remove("queued");
     say(it, list[line]);
     it.quip = setInterval(() => { if (!it.failed) say(it, list[++line % list.length]); }, 1600);
-  }, QUIP_AFTER);
+  }, after);
 }
 // One line of status in the bar (each new line rises in); the card shows the bar's status instead of its controls.
 function say(it, text) {
@@ -1692,6 +1697,7 @@ function downLabel(it) {
   it.el.down.setAttribute("aria-label", label); it.el.down.title = label;
 }
 
+const RETRY_SEEN = 900;
 async function retry(it) {
   const want = retryModel(it), z = want ? { x0: 0, y0: 0, x1: 1, y1: 1 } : zoomRect(it);
   if (!z) return;
@@ -1701,7 +1707,10 @@ async function retry(it) {
   retrying++; working("retry", it);
   const { busy, up, down, dl } = it.el;
   busy.textContent = ""; busy.hidden = false; dl.disabled = true;
-  startQuips(it, RETRY_QUIPS);
+  // A 👎 is answered at once and seen (Kevin, 2026-11-30: on a computer the 0.3 s retry looked like nothing happened):
+  // its quip shows straight away and stays at least RETRY_SEEN.
+  startQuips(it, RETRY_QUIPS, 0);
+  const shownAt = performance.now();
   let changed = false;
   // Never next to a PNG being built (a full photo each): wait for those, and hold back the ones not started.
   clearTimeout(pngTimer);
@@ -1724,6 +1733,7 @@ async function retry(it) {
     if (m.box) { changed = true; it.mask = mergeRetry(it.first, m, { x: sx / it.w, y: sy / it.h, w: sw / it.w, h: sh / it.h }); it.maskRect = null; it.ms = lastMs; it.engine = lastEngine; it.png = null; }
   } catch (e) { console.warn("Retry failed", e); }
   if (want) cutIn--;
+  await sleep(Math.max(0, RETRY_SEEN - (performance.now() - shownAt)));
   retrying--; clearInterval(it.quip);
   busy.hidden = true; dl.disabled = false; it.el.card.classList.remove("working");
   // Removed while the retry ran: its card still gets the new result's state (Undo puts the card back: it used to

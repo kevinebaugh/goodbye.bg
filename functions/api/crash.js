@@ -7,7 +7,7 @@
 import { isTest } from "../../lib/test-traffic.mjs";
 import { crossSite, engineOf } from "../../lib/request.mjs";
 
-const STEPS = new Set(["load", "model", "retry", "png", "start-failed", "run-failed", "ad-failed", "mug-failed", "3d-failed", "gif", "gif-failed", "zip-failed", "js-error",
+const STEPS = new Set(["load", "model", "background", "retry", "png", "start-failed", "run-failed", "ad-failed", "mug-failed", "3d-failed", "gif", "gif-failed", "zip-failed", "js-error",
   // GPU tiers stepping down (the GPU gate in app.js); the engine field says which one failed.
   "birefnet-start-failed", "birefnet-run-failed", "birefnet-slow-start", "birefnet-slow-run", "gpu-start-failed", "gpu-run-failed"]);
 const DEVICES = new Set(["ios", "android", "desktop"]);

@@ -295,6 +295,20 @@ try {
     assert(await p.ev(`document.querySelectorAll("#grid > .card.working").length === 0`), "the photo ran again");
     p.errors.length = 0;
   }, ["removal: a removed photo stays gone after a reload"]);
+  // The same, but the page was in the background when it went (iOS throws such tabs away): reported as "background",
+  // not held against the photo, which runs again and finishes.
+  await check("crash loop: a tab thrown away in the background isn't held against the photo", async () => {
+    const key = await p.ev(`new Promise((ok) => { const r = indexedDB.open("goodbye-bg"); r.onsuccess = () => { const db = r.result, s = db.transaction("state", "readwrite").objectStore("state"), q = s.getAll();
+      q.onsuccess = () => { const st = q.result[0]; st.mask = null; s.put(st).onsuccess = () => { db.close(); ok(st.id); }; }; }; })`);
+    const { identifier } = await p.s("Page.addScriptToEvaluateOnNewDocument", { source: `localStorage.setItem("goodbye-bg:working", JSON.stringify({ step: "model", engine: "cpu", dev: "desktop", done: 0, mp: 1, key: ${key}, hidden: true, t: 1 })); localStorage.setItem("gb-crashed", JSON.stringify({ key: ${key}, n: 1 }));` });
+    p.errors.length = 0;
+    await p.reload();
+    await p.s("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+    await allDone(p, 1, 60000);
+    const crash = p.errors.find((e) => e.startsWith("crash report:"));
+    assert(crash && /"step":"background"/.test(crash) && !/"key"|"hidden"/.test(crash), "crash report " + (crash || "not sent"));
+    p.errors.length = 0;
+  }, ["crash loop: a photo that crashed the tab twice comes back failed"]);
   await p.close();
 
   // Formats, in a fresh visitor: an animated GIF stays animated, a ZIP opens into its photos (by name, no __MACOSX).
