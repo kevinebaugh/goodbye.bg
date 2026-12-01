@@ -274,7 +274,7 @@ Today is Sunday 22 November 2026. remove.bg's background removal ends on Tuesday
 - [ ] Don't ask anyone to upvote (HN penalises it). Reply plainly; thank bug reports; fix fast and say so.
 
 **Product Hunt**
-- [ ] Schedule the launch a few days ahead (PH lets you pick the date) with the gallery, tagline, description, topics.
+- [x] Scheduled 2026-12-01 for **Wednesday 2 December, 12:01 am PT** (launch 1338939; the earliest day left): gallery ph-1, ph-2, ph-3, demo.gif, ph-5; topics Photography, Design Tools, Privacy (+ GitHub); copy says remove.bg "shut down on 1 December".
 - [ ] At 12:01 am PT post the maker comment.
 - [ ] Share the PH link with people who know you; ask them to try it and comment, not to "upvote".
 
