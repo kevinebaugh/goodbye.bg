@@ -227,16 +227,16 @@ async function target(name, t, base) {
     return st.names.join(", ");
   });
 
-  await check(pre + "remove, undo pill, reload", async () => {
+  await check(pre + "remove, Undo in the photo's cell, reload", async () => {
     await p.click("#grid > .card:nth-child(2) .x");
-    await p.waitForSelector("#undo:not([hidden])", { timeout: 3000 });
-    const pill = await p.evaluate(() => { const b = document.getElementById("undo").getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; });
-    assert(pill, "undo pill off screen");
-    await p.click("#undobtn");
-    await p.waitForFunction(() => document.querySelectorAll("#grid > .card").length === 3, null, { timeout: 3000 });
+    await p.waitForSelector("#grid > .card.gone .undo button", { timeout: 3000 });
+    const inCell = await p.evaluate(() => { const c = document.querySelector("#grid > .card.gone").getBoundingClientRect(), b = document.querySelector("#grid > .card.gone .undo button").getBoundingClientRect(); return b.left >= c.left && b.right <= c.right && b.top >= c.top && b.bottom <= c.bottom && c.bottom <= innerHeight; });
+    assert(inCell, "Undo not inside the removed photo's cell");
+    await p.click("#grid > .card.gone .undo button");
+    await p.waitForFunction(() => document.querySelectorAll("#grid > .card:not(.gone)").length === 3 && !document.querySelector("#grid .undo"), null, { timeout: 3000 });
     await p.click("#grid > .card:nth-child(1) .x");
-    await p.waitForFunction(() => document.querySelectorAll("#grid > .card").length === 2, null, { timeout: 3000 });
-    await sleep(7000); // the pill runs out, then the copy is deleted
+    await p.waitForFunction(() => document.querySelectorAll("#grid > .card:not(.gone)").length === 2, null, { timeout: 3000 });
+    await sleep(7000); // its Undo runs out, then the copy is deleted
     await p.reload();
     await allDone(p, 2, 30000);
   });

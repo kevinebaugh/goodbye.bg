@@ -276,6 +276,25 @@ try {
     assert(JSON.stringify(after) === JSON.stringify(before.slice(1)), `${before} -> ${after}`);
     await p.until(`document.querySelectorAll("#grid > .adcard").length === 1`, 10000, "1 ad card next to 2 photos");
   }, ["reload: kept photos come back, CLS 0"]);
+  // iPhones (2026-11-30): a photo that crashed the tab (out of memory) ran again on reload and crashed it again. Here a
+  // kept photo is made unfinished and the crash note is faked as its second crash in a row: it comes back failed, is
+  // dropped from storage, and the report sent leaves out which photo it was.
+  await check("crash loop: a photo that crashed the tab twice comes back failed", async () => {
+    const key = await p.ev(`new Promise((ok) => { const r = indexedDB.open("goodbye-bg"); r.onsuccess = () => { const db = r.result, s = db.transaction("state", "readwrite").objectStore("state"), q = s.getAll();
+      q.onsuccess = () => { const st = q.result[0]; st.mask = null; s.put(st).onsuccess = () => { db.close(); ok(st.id); }; }; }; })`);
+    // Planted as the next page starts: a reload's pagehide clears the note (a real crash never runs it).
+    const { identifier } = await p.s("Page.addScriptToEvaluateOnNewDocument", { source: `localStorage.setItem("goodbye-bg:working", JSON.stringify({ step: "model", engine: "cpu", dev: "desktop", done: 0, mp: 1, key: ${key}, t: 1 })); localStorage.setItem("gb-crashed", JSON.stringify({ key: ${key}, n: 1 }));` });
+    p.errors.length = 0;
+    await p.reload();
+    await p.s("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+    await p.until(`document.querySelectorAll("#grid > .card.failed").length === 1`, 15000, "the crashed photo failed");
+    const crash = p.errors.find((e) => e.startsWith("crash report:"));
+    assert(crash && !/"key"/.test(crash), "crash report " + (crash || "not sent"));
+    await p.until(`(${KEPT}).then((k) => k.length === 1)`, 5000, "the failed photo dropped from storage");
+    await sleep(1500);
+    assert(await p.ev(`document.querySelectorAll("#grid > .card.working").length === 0`), "the photo ran again");
+    p.errors.length = 0;
+  }, ["removal: a removed photo stays gone after a reload"]);
   await p.close();
 
   // Formats, in a fresh visitor: an animated GIF stays animated, a ZIP opens into its photos (by name, no __MACOSX).

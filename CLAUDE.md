@@ -84,7 +84,8 @@ scales the mask back up).
   iPhone UA: 2.9 to 3.7 s inferred, peak about 50 MB above ISNet (under 2.0 GB). Loses thin legs, cables and frames
   that ISNet keeps (`docs/quality-products.md`), so a 👎 on its result runs **ISNet 1024 on the whole photo** (one
   engine at a time: the 640 worker goes, 3 s gap on iPhones; `retryModel`). A 640 result with no subject at all gets the same ISNet
-  run before "No clear subject" (Kevin, 2026-11-23; debug step `nosubject-isnet`). `?model=isnet` runs ISNet on the CPU as
+  run before "No clear subject" (Kevin, 2026-11-23; debug step `nosubject-isnet`), except on iPhones (2026-11-30: swapping
+  engines is their riskiest moment for memory; a 👎 still runs ISNet). `?model=isnet` runs ISNet on the CPU as
   before. A 👎 during a batch cuts in line (Kevin, 2026-11-22): the photo on the engine finishes, the batch waits
   (`cutIn`, `inPhoto`), about 15 s more on an iPhone. Kevin's iPhone (2026-11-22, Safari in front): 5.3 to 8.3 s a
   photo, 24 MP photos, 8 + 2 in a tab and a 👎 right after a batch, no crash (before `refineEdge` ran on 640: not
@@ -147,6 +148,9 @@ activations; it can't run smaller (a Concat inside is fixed to 1024). Asking for
 freeing the model bytes after session creation, one PNG at a time, and compositing the mask instead of copying pixels
 took 3 photos from 2.1 GB to 1.46 GB. Safari caps photos at 16 MP (canvas limit); the original bitmap is kept and
 scaled when drawn.
+- Crash loops: the crash note names the kept photo (its key stays on the device; the report leaves it out). The same
+  photo crashing the tab twice in a row (`gb-crashed`) comes back failed on reload and leaves storage, instead of
+  running again (debug step `crashed-twice`; smoke check "crash loop"). Twice, since iOS also discards background tabs.
 - iPhones shut the engine down once idle (its ~1.8 GB never shrinks; 7 to 8 photos in one tab crashed Safari).
   `startEngine` waits until 3 s after that shutdown (`engineFree`) so two engines never overlap (measured 3.3 to
   4.6 GB in Chrome without the wait). Untested on a real iPhone; if Safari frees more slowly, keep the engine a few

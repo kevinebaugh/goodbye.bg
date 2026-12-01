@@ -352,7 +352,7 @@ function tick() {
   else if (navigator.userActivation?.hasBeenActive && COARSE.matches) navigator.vibrate?.(8);
 }
 const mpOf = (it) => +((it.w * it.h) / 1e6).toFixed(1);
-const noteFor = (step, it) => ({ step, engine: engineTag(), dev: DEVICE, done: finished, mp: it ? mpOf(it) : 0, ...(TEST && { t: 1 }) });
+const noteFor = (step, it) => ({ step, engine: engineTag(), dev: DEVICE, done: finished, mp: it ? mpOf(it) : 0, key: it?.key ?? null, ...(TEST && { t: 1 }) });
 const postJSON = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
 function working(step, it) {
   note = noteFor(step, it);
@@ -401,10 +401,23 @@ const statOnce = (what, n) => { if (!statSeen.has(what)) stat(what, null, n); };
 let retrying = 0, pngBusy = 0;
 function rested() { if (running || retrying || pngBusy) return; note = null; try { localStorage.removeItem(CRASH_KEY); } catch {} }
 addEventListener("pagehide", () => { note = null; try { localStorage.removeItem(CRASH_KEY); } catch {} }); // a normal close or reload
+// A photo that took the tab down with it (iOS kills a tab that runs out of memory) would run again on reload and take
+// it down again, for ever. The note names the kept photo (its key stays on the device, never in the report); the same
+// photo crashing twice in a row comes back failed instead of running a third time (crashedKey, fillRestored). Twice,
+// not once: iOS also discards background tabs, which isn't the photo's fault.
+const CRASHED_KEY = "gb-crashed";
+let crashedKey = null;
 (() => {
   let note = null;
-  try { note = localStorage.getItem(CRASH_KEY); localStorage.removeItem(CRASH_KEY); } catch {}
-  if (note) postJSON("/api/crash", note);
+  try { note = JSON.parse(localStorage.getItem(CRASH_KEY)); localStorage.removeItem(CRASH_KEY); } catch {}
+  if (!note) return;
+  const { key, ...report } = note;
+  postJSON("/api/crash", JSON.stringify(report));
+  if (key == null || !["model", "load", "gif"].includes(note.step)) return; // a crash while saving or on a 👎 retry: the photo has its result
+  let last = null; try { last = JSON.parse(localStorage.getItem(CRASHED_KEY)); } catch {}
+  const n = last?.key === key ? last.n + 1 : 1;
+  try { localStorage.setItem(CRASHED_KEY, JSON.stringify({ key, n })); } catch {}
+  if (n >= 2) crashedKey = key;
 })();
 
 async function pickEngine() {
@@ -1510,7 +1523,8 @@ async function run() {
       finally { inPhoto = false; }
       // BiRefNet 640 found nothing: ISNet, which keeps what 640 loses, gets one try on the whole photo before "No clear
       // subject" (Kevin, 2026-11-23). The engine swaps for this photo, as a 👎 does (retryModel), and back for the next.
-      if (!it.mask.box && retryModel({ engine: lastEngine, anim: it.anim }) && items.includes(it)) {
+      // Not on iPhones: swapping engines there is the riskiest moment for memory (a 👎 still runs ISNet when asked).
+      if (!it.mask.box && !IOS && retryModel({ engine: lastEngine, anim: it.anim }) && items.includes(it)) {
         dbg("nosubject-isnet"); inPhoto = true;
         try { const m = await segment(it.bmp, true, "isnet"); if (m.box) it.mask = m; }
         catch (e) { console.warn("ISNet retry failed", e); }
@@ -1523,6 +1537,7 @@ async function run() {
       if (it.anim) try { await animate(it); } catch (e) { console.error(e); report("gif-failed", e, it); it.anim = null; it.png = null; }
       if (!items.includes(it)) { it.unfinished = true; if (it.anim && !it.gifUrl) it.mask = null; continue; }
       ready(it); dbg("shown"); keep(it); stat("done", it);
+      try { if (JSON.parse(localStorage.getItem(CRASHED_KEY))?.key === it.key) localStorage.removeItem(CRASHED_KEY); } catch {}
       { const left = items.filter((i) => i.bmp && !i.mask && !i.failed).length; announce(left ? t("{name}: background removed. {n} to go.", { name: it.name, n: left }) : t("{name}: background removed.", { name: it.name })); }
       dbg("reveal"); reveal(it); sync(); tick(); milestone(it);
     }
@@ -2545,6 +2560,7 @@ async function fillRestored(list) {
       it.mask = await maskFrom(st.mask);
       if (st.first) it.first = { rect: st.first.rect, mask: await maskFrom(st.first.mask) };
       if (!items.includes(it)) { bmp.close(); continue; }
+      if (!it.mask && it.key === crashedKey) { bmp.close(); dbg("crashed-twice"); try { localStorage.removeItem(CRASHED_KEY); } catch {} fail(it, t("Could not process this image.")); continue; }
       it.bmp = bmp; // only now: a running batch picks up photos that have a bitmap and no mask
       if (it.mask) { ready(it); if (it.vote) showVote(it, it.vote); adsStraight = true; } // no reveal to wait for: ads come straight in
       drawCard(it);
