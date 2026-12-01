@@ -60,19 +60,19 @@ uploaded), "how big is the download" (about 120 MB once), "does it work offline"
 - **Topics:** Photography, Design Tools, Privacy, Open Source
 - **Description** (260 chars max):
 
-  > Remove the background from any photo, free, right in your browser. Nothing is uploaded to cut it out. High-res
-  > transparent PNGs, batches with zip download, HEIC and RAW in, no account, no watermark. Built as a replacement
-  > for remove.bg, which shuts down 1 Dec.
+  > Remove the background from any photo, free, right in your browser. Nothing is uploaded to cut it out. Full-res
+  > transparent PNGs, batches with zip download, HEIC and RAW in, works offline, no account, no watermark. Replaces
+  > remove.bg, which shuts down today.
 
 - **Maker's first comment:**
 
-  > Hi PH! remove.bg closes on 1 December and I didn't want to lose it, so I made goodbye.bg. The model runs in your
+  > Hi PH! remove.bg shuts down today and I didn't want to lose it, so I made goodbye.bg. The model runs in your
   > browser (WebGPU on computers, WebAssembly on phones), so your photos stay on your device and there's nothing to
   > pay per image. Drop a folder of product shots and download them all as a zip. It's open source (AGPL).
-  > Not there yet: an API, editing brushes, and replacing the background. Tell me what breaks.
+  > Product cards keep it free; clicking one sends that cut-out to Zazzle. Not there yet: an API, editing brushes, and replacing the background. Tell me what breaks.
 
 - **Gallery** (1270x760): 1. a batch of four results on the grid, 2. before/after of a pet photo, 3. the phone view
-  with "press and hold to save", 4. a 20 s clip: drop a folder, results appear, Download all.
+  (press and hold a cut-out to save it to Photos), 4. a 20 s clip: drop a folder, results appear, Download all.
 
 ## Replies for "what replaces remove.bg?" threads
 
