@@ -63,6 +63,7 @@ const shot = async (p, name) => {
 { const p = await page("light", { width: 1270, height: 760 }); await addAndWait(p, ["teapot"], 0); await p.context().close(); }
 
 for (const scheme of ["light", "dark"]) {
+  if (want("empty")) { const p = await page(scheme, { width: 1270, height: 760 }); await p.waitForTimeout(1500); await shot(p, `ph-5-empty-${scheme}.png`); await p.context().close(); }
   if (want("batch")) { const p = await page(scheme, { width: 1270, height: 760 }); await addAndWait(p, ["corgi", "cat", "car", "teapot"]); await shot(p, `ph-2-batch-${scheme}.png`); await p.context().close(); }
   if (want("product")) { const p = await page(scheme, { width: 1270, height: 760 }); await addAndWait(p, ["corgi", "teapot"]); await shot(p, `ph-3-product-${scheme}.png`); await p.context().close(); }
   if (want("square")) { const p = await page(scheme, { width: 1080, height: 1080 }); await addAndWait(p, ["corgi", "cat", "car", "teapot"]); await shot(p, `social-square-${scheme}.png`); await p.context().close(); }
