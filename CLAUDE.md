@@ -433,9 +433,10 @@ a difference.
 
 ## Next steps
 
-1. Real-device tests: Mac Safari works (Kevin, 2026-11-22). Still: a
-   real iPhone (engine restart after idle, the 16 MP PNG, the share sheet after Download all), Android (share target,
-   install), desktop "Open with", folder drops, live link fetching; BiRefNet on Windows and Linux GPUs and 8 GB Macs.
+1. Real-device tests: Mac Safari works (Kevin, 2026-11-22); the iPhone script in `docs/test-plan.md` §6 went well
+   (Kevin, 2026-12-01). Live site 2026-12-01: computer GPU and iPhone-size CPU runs, 15 sitemap pages, and a product card
+   through to Zazzle (corgi on the pillow), a pasted link: all fine. Still: Android (share target,
+   install), desktop "Open with", folder drops; BiRefNet on Windows and Linux GPUs and 8 GB Macs.
 2. Open draft PR for Kevin to decide: #5 the bulk tool.
    Time `refineEdge` with BiRefNet 640 on a real iPhone (0.3 to 0.7 s a photo at 6x throttling in Chrome).
 4. A smaller GPU footprint might make WebGPU safe on iPhones again (try once ORT or the model changes).
