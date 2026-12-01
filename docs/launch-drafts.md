@@ -21,13 +21,14 @@ Before posting:
 
 **URL:** the site. **Text:**
 
-> remove.bg shuts down on 1 December, and I use it all the time, so I built a replacement that runs on your
-> device instead of a server.
+> remove.bg shuts down today, and I use it all the time, so I built a replacement that runs on your device
+> instead of a server.
 >
-> How it works: ONNX Runtime Web runs a segmentation model in a Web Worker. On computers with WebGPU it uses
-> BiRefNet lite (MIT), about 300 ms a photo on an M-series Mac. Everywhere else, including every iPhone, it uses
-> IMG.LY's ISNet on WebAssembly with threads, a few seconds a photo. The model downloads once (about 90 MB) and
-> is cached. Photos never leave the page to be cut out; the CSP only allows the page's own origin.
+> How it works: ONNX Runtime Web runs BiRefNet lite (MIT) in a Web Worker. On computers with WebGPU it runs at
+> 1024 px, about 300 ms a photo on an M-series Mac (weak GPUs get IMG.LY's smaller ISNet instead). Everywhere else,
+> including every iPhone, it runs at 640 px on WebAssembly with threads, 3 to 8 seconds a photo. The model
+> downloads once (about 120 MB) and is cached, and after that it works offline. Photos never leave the page to be
+> cut out; the CSP only allows the page's own origin.
 >
 > Things that were harder than expected:
 > - BiRefNet's export has Concat ops with up to 1024 inputs and deformable convs spelled out as huge GatherND
@@ -38,8 +39,9 @@ Before posting:
 > - Safari caps canvases at about 16.7 MP, so big photos are kept as bitmaps and scaled when drawn.
 >
 > It takes JPG, PNG, WebP, HEIC, TIFF, camera RAW (the embedded preview), ZIPs and animated GIFs, gives back
-> transparent PNGs at the original size, and keeps your photos in IndexedDB so a reload doesn't lose them.
-> No account, no watermark. It's supported by optional product cards (put the cut-out on a mug, etc.).
+> full-resolution transparent PNGs cropped to the subject, and keeps your photos in IndexedDB so a reload doesn't
+> lose them. No account, no watermark. It's supported by optional product cards (put the cut-out on a mug; clicking
+> one sends that cut-out to Zazzle).
 >
 > What it doesn't do yet: no API, no brush to fix edges, no replacing the background. Hair is OK, not great.
 >
@@ -47,9 +49,9 @@ Before posting:
 >
 > I'd love to hear where it fails on your photos.
 
-Be ready in the comments for: "why AGPL" (ISNet's license), "what about the ads and privacy" (the cut-out goes to
-Zazzle only when you click a product card; nothing else is uploaded), "how big is the download" (about 90 MB once),
-"does it work offline" (not promised: don't say yes).
+Be ready in the comments for: "why AGPL" (ISNet's license; it still runs on weak GPUs and for a 👎 retry), "what
+about the ads and privacy" (the cut-out goes to Zazzle only when you click a product card; nothing else is
+uploaded), "how big is the download" (about 120 MB once), "does it work offline" (yes, after your first cut-out).
 
 ## Product Hunt
 
