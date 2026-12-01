@@ -151,6 +151,8 @@ scaled when drawn.
 - Crash loops: the crash note names the kept photo (its key stays on the device; the report leaves it out). The same
   photo crashing the tab twice in a row (`gb-crashed`) comes back failed on reload and leaves storage, instead of
   running again (debug step `crashed-twice`; smoke check "crash loop"). Twice, since iOS also discards background tabs.
+  A tab that went while in the background is reported as step `background` and never counts against the photo (most
+  "crashes" on 2026-11-30 were likely app switches: Kevin saw none).
 - iPhones shut the engine down once idle (its ~1.8 GB never shrinks; 7 to 8 photos in one tab crashed Safari).
   `startEngine` waits until 3 s after that shutdown (`engineFree`) so two engines never overlap (measured 3.3 to
   4.6 GB in Chrome without the wait). Untested on a real iPhone; if Safari frees more slowly, keep the engine a few
@@ -220,7 +222,8 @@ without a visit; private windows refuse Blobs, so nothing is kept there.
   fits down to 84 px cards (a phone in portrait fits 12, 3 x 4, with Download all in sight); past that it scrolls and
   Download all sticks to its bottom edge. The grid uses the window's width (up to 1800 px).
 - Only the photo being worked on waves and shows a quip; waiting cards stay still. Not before it has taken 0.7 s
-  (`QUIP_AFTER`; Kevin, 2026-11-30: on a computer they hopped from card to card twice a second). It is the lightest photo on screen,
+  (`QUIP_AFTER`; Kevin, 2026-11-30: on a computer they hopped from card to card twice a second; a 👎 retry shows its
+  quip at once and for at least 0.9 s, `RETRY_SEEN`). It is the lightest photo on screen,
   with a soft light sweeping across it. The wave and quip live in the card's bar (where
   Download appears when done), never on the photo: the subject is what stays (Kevin, 2026-11-21). Phone cards (165 px
   and under) hide remove while working so the quip gets the room; the smallest cards show only the wave. A quip can
