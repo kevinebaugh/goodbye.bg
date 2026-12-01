@@ -26,8 +26,8 @@ Before posting:
 >
 > How it works: ONNX Runtime Web runs BiRefNet lite (MIT) in a Web Worker. On computers with WebGPU it runs at
 > 1024 px, about 300 ms a photo on an M-series Mac (weak GPUs get IMG.LY's smaller ISNet instead). Everywhere else,
-> including every iPhone, it runs at 640 px on WebAssembly with threads, 3 to 8 seconds a photo. The model
-> downloads once (about 120 MB) and is cached, and after that it works offline. Photos never leave the page to be
+> including every iPhone, it runs at 640 px on WebAssembly with threads, a few seconds a photo (5 to 8 on an
+> iPhone). The model downloads once (about 120 MB) and is cached, and after that it works offline. Photos never leave the page to be
 > cut out; the CSP only allows the page's own origin.
 >
 > Things that were harder than expected:
