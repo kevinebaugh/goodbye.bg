@@ -53,6 +53,9 @@ Actions. The old upload-only project `goodbye-bg` can be deleted.
 ## Rules
 
 - Content-Security-Policy on the app page allows network only to its own origin. Keep it that way.
+  Cloudflare adds its Web Analytics beacon (`static.cloudflareinsights.com`) to every goodbye.bg page for browsers, though
+  every switch reads off (Pages project, zone RUM, Speed settings, Observatory; 2026-12-01). The CSP blocks it, so nothing
+  loads and one console error is the only trace; the deployment's own pages.dev URL doesn't get it. Left as is.
 - No cookies, no third-party scripts or fonts on the app page. Only anonymous counts the page sends to its own
   server (votes, crashes, cut-outs, page views): no IP addresses, no identifiers. The one image the page uploads is
   the cut-out on a clicked Zazzle ad (functions/api/cap): R2, random one-time key, deleted once Zazzle has it.
