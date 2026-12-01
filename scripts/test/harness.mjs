@@ -19,11 +19,20 @@ const procs = [];
 
 /* ---------- results ---------- */
 const results = [];
+// Pages a check opens are closed when it ends, pass or fail. A failed check used to leave its page open with its engine
+// still running, and every check after it timed out competing for the CPU and GPU (2026-12-01: 6 such pages took 3
+// photos from 3.5 s to over 120 s). Contexts are not disposed: that broke the CPU engine in the next context.
+let opened = null;
+async function closeOpened() {
+  const o = opened; opened = null;
+  for (const x of (o || []).reverse()) try { await x.dispose(); } catch {}
+}
 async function check(name, fn, needs = []) {
   const failed = needs.find((n) => results.find((r) => r.name === n && r.status !== "PASS"));
   if (failed) { report(name, "FAIL", 0, `skipped: "${failed}" did not pass`); return false; }
   if (process.env.ONLY && !process.env.ONLY.split(",").some((o) => name.includes(o))) return false; // ONLY=<part of a name>[,<another>] runs just those checks ("basics" first when a check needs the GPU engine)
   const s = Date.now();
+  opened = [];
   try {
     const note = await fn();
     if (note && typeof note === "object" && note.skip) { report(name, "SKIP", Date.now() - s, note.skip); return false; }
@@ -32,7 +41,7 @@ async function check(name, fn, needs = []) {
   } catch (e) {
     report(name, "FAIL", Date.now() - s, e?.message || String(e));
     return false;
-  }
+  } finally { await closeOpened(); }
 }
 function report(name, status, ms, note) {
   results.push({ name, status });
@@ -80,7 +89,12 @@ function run(cmd, args, opts = {}) {
   const p = spawn(cmd, args, { cwd: root, stdio: opts.stdio || "ignore", env: { ...process.env, ...opts.env } });
   procs.push(p); return p;
 }
-function cleanup() { for (const p of procs) try { p.kill("SIGKILL"); } catch {} try { rmSync(tmp, { recursive: true, force: true }); } catch {} }
+// Chrome keeps writing its profile for a moment after the kill; deleting at once left a folder behind every run.
+function cleanup() {
+  for (const p of procs) try { p.kill("SIGKILL"); } catch {}
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+  try { rmSync(tmp, { recursive: true, force: true }); } catch {}
+}
 process.on("SIGINT", () => { cleanup(); process.exit(130); });
 
 let browser; // { send, on }
@@ -99,7 +113,12 @@ async function startChrome() {
     if (d.id && pending.has(d.id)) { const p = pending.get(d.id); pending.delete(d.id); d.error ? p.no(new Error(`${p.method}: ${d.error.message}`)) : p.ok(d.result); }
     else for (const l of listeners) l(d);
   });
-  const send = (method, params = {}, sessionId) => new Promise((ok, no) => { const i = ++id; pending.set(i, { ok, no, method }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
+  let gone = null; // Chrome died or the socket closed: every call fails at once instead of waiting forever
+  ws.addEventListener("close", () => { gone = new Error("Chrome closed the DevTools connection"); for (const p of pending.values()) p.no(gone); pending.clear(); });
+  const send = (method, params = {}, sessionId) => new Promise((ok, no) => {
+    if (gone) return no(gone);
+    const i = ++id; pending.set(i, { ok, no, method }); ws.send(JSON.stringify({ id: i, method, params, sessionId }));
+  });
   browser = { send, on: (f) => (listeners.add(f), () => listeners.delete(f)), ws };
 }
 
@@ -123,7 +142,7 @@ async function page(ctx, { w = 1280, h = 800, dark = false, mobile = false, lang
   const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
   const s = (m, p) => browser.send(m, p, sessionId);
   const errors = [], votes = [];
-  browser.on((d) => {
+  const off = browser.on((d) => {
     if (d.sessionId !== sessionId) return;
     if (d.method === "Network.requestWillBeSent" && /\/api\/rate$/.test(d.params.request.url)) try { votes.push(JSON.parse(d.params.request.postData)); } catch {}
     if (d.method === "Network.requestWillBeSent" && /\/api\/crash$/.test(d.params.request.url)) errors.push("crash report: " + (d.params.request.postData || "").slice(0, 200));
@@ -162,8 +181,10 @@ async function page(ctx, { w = 1280, h = 800, dark = false, mobile = false, lang
       const { nodeId } = await s("DOM.querySelector", { nodeId: doc.nodeId, selector: "#file" });
       await s("DOM.setFileInputFiles", { nodeId, files: paths });
     },
-    close: () => browser.send("Target.closeTarget", { targetId }),
+    closed: false,
+    close: () => { if (p.closed) return; p.closed = true; off(); return browser.send("Target.closeTarget", { targetId }); },
   };
+  opened?.push({ dispose: () => p.close() });
   return p;
 }
 

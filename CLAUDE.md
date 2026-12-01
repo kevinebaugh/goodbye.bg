@@ -416,7 +416,9 @@ a difference.
 ## Testing
 
 - `npm run test` (`scripts/test/smoke.mjs`; `--no-build`, `CHROME=`): headless Chrome over DevTools, a fresh profile per
-  check, exit 1 on failure. Test photos are generated; each cut-out adds to the public count; ads are never clicked.
+  check, exit 1 on failure. Test photos are generated; each cut-out adds to the public count; ads are never clicked. A
+  check's own pages close when it ends, pass or fail (a failed check's page kept its engine running and every later
+  check timed out: the slow 450 to 750 s runs of 2026-11-30).
 - `npm run test:x` (`scripts/test/xbrowser.mjs`; `--browser webkit|firefox`, `--device desktop|iphone`): WebKit desktop,
   WebKit iPhone (share sheet stubbed), Firefox. Persistent profiles (ephemeral WebKit acts like Private Browsing).
 - What each covers and the 2026-11-22 results: `docs/history.md`. In short, WebKit runs BiRefNet on WebGPU on the Mac,
