@@ -218,6 +218,9 @@ if (!IOS && !params.has("engine") && !params.has("model")) {
     if (kept.tier === "cpu") gpuBroken = true; else if (kept.tier === "isnet") gpuModel = "isnet";
     dbg("gpu-remembered", { tier: kept.tier });
   } else if (DESKTOP && navigator.deviceMemory < 8) { gpuModel = "isnet"; dbg("gpu-lowmem", { mem: navigator.deviceMemory }); }
+  // Firefox starts on ISNet: BiRefNet failed or was too slow to start in 2 of 2 Firefox 161 visits on Windows
+  // (2026-12-01), and each step-down cost the first photo tens of seconds.
+  else if (/Firefox\//.test(navigator.userAgent)) { gpuModel = "isnet"; dbg("gpu-firefox"); }
 }
 function remember(tier) {
   if (params.has("engine") || params.has("model") || params.has("gpufail")) return;
