@@ -439,7 +439,8 @@ a difference.
 
 1. Real-device tests: Mac Safari works (Kevin, 2026-11-22); the iPhone script in `docs/test-plan.md` §6 went well
    (Kevin, 2026-12-01). Live site 2026-12-01: computer GPU and iPhone-size CPU runs, 15 sitemap pages, and a product card
-   through to Zazzle (corgi on the pillow), a pasted link: all fine. Still: Android (share target,
+   through to Zazzle (corgi on the pillow), a pasted link: all fine. 2026-12-02: Edge and Brave on the Mac (BiRefNet on the GPU), Android and Firefox
+   user agents in Chrome, no WebGPU: all fine; no visitor's photo failed in 14 days. Still: Android (share target,
    install), desktop "Open with", folder drops; BiRefNet on Windows and Linux GPUs and 8 GB Macs.
 2. Open draft PR for Kevin to decide: #5 the bulk tool.
    Time `refineEdge` with BiRefNet 640 on a real iPhone (0.3 to 0.7 s a photo at 6x throttling in Chrome).
