@@ -37,11 +37,15 @@ left for whoever owns that file. Recommended:
    "remove background from multiple images"), `/remove-background-from-gif/` ("remove background from gif",
    "transparent gif"). (A `/white-background-product-photo/` page was cut the same day: the white background, sizes and
    shadow it described were removed from the app.) Linked from the how-to page and from each other, in the sitemap.
-   Translate them once Search Console shows which languages bring visits.
+   **done** 2026-12-03: both in the five other languages too.
    Later, only if Search Console shows the queries: `/transparent-background/`, `/remove-background-iphone/`,
    `/remove-background-android/`. Each needs real, distinct content. Thin near-duplicates hurt.
 4. **done** 2026-11-21: the alternative page has an honest comparison (what we don't do: on 2026-11-21 new background, brush and API; backgrounds and the brush shipped on 2026-11-22 and the page says so, which leaves the API), what to do with credits, past images and API keys, and an "Updated" date.
-5. **done** 2026-12-03: the alternative page (six languages) and `llms.txt` say remove.bg closed on 1 December 2026.
+5. **done** 2026-12-03: the alternative page (six languages) and `llms.txt` say remove.bg closed on 1 December 2026, titles too
+   ("remove.bg Closed? A Free, Private Alternative": people now search for what happened).
+6. **done** 2026-12-03: `/background-removal-in-the-browser/` (English only), how goodbye.bg runs the models: for
+   developers and links (§5 item 7, hosted here instead of dev.to). Linked from the how-to page and `llms.txt`.
+7. **done** 2026-12-03: an Offline section on the how-to pages (six languages).
    Checked that day: remove.bg 301s to Canva's background remover, `/help` to Canva's help, `/api` to Leonardo.Ai's docs.
 
 ## 4. Technical
@@ -71,13 +75,14 @@ left for whoever owns that file. Recommended:
 Status 2026-11-23:
 - **Done:** Google Search Console and Bing Webmaster Tools (verified by DNS records, sitemap in, Google indexing
   requested for the five English pages); IndexNow (`npm run indexnow` after a deploy that changes text pages: sends
-  the pages whose sitemap `<lastmod>` is today; `-- --all` sends every page); sitemap `<lastmod>` dates from git;
+  the pages whose sitemap `<lastmod>` is today; `-- --all` sends every page); sitemap `<lastmod>` dates are kept by hand in `src/sitemap.xml` (set a changed page's to today, or IndexNow skips it);
   GitHub description, homepage and topics; `llms.txt` has a section for assistants (the `?url=` link); AI crawlers
   are all allowed (Cloudflare's AI-bot blocking is off).
 - **List pull requests opened 2026-11-23** (Kevin's GitHub, disclosed as his): diegoleme/awesome-open-source-alternatives#103,
   atakanaltok/awesome-useful-websites#405, mikbry/awesome-webgpu#145, hemanth/awesome-pwa#655 (**added 2026-11-26**: the maintainer committed the entry himself after a merge conflict and closed the PR),
   mcuking/Awesome-WebAssembly-Applications#102 (**merged 2026-11-24**).
-- **After launch (they ask for user numbers):** ikaijua/Awesome-AITools (EN and CN READMEs, a row next to remove.bg).
+- **Opened 2026-12-03:** ikaijua/Awesome-AITools#1855, replacing the closed remove.bg row with goodbye.bg (EN and CN).
+- **Waiting on Kevin's Google sign-in in the built-in browser:** a weekly read of Search Console queries in the daily check.
 - **Skipped:** awesome-selfhosted (needs a first release over 4 months old), lissy93/pluja awesome-privacy (their image
   sections are full editors; product ads are a stretch for their rules), Awesome-Design-Tools (unmaintained since 2024).
 - **Need Kevin's accounts:** AlternativeTo (add goodbye.bg as an alternative to remove.bg: the page assistants and
