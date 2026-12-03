@@ -2,17 +2,28 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>%SITE%/</loc><lastmod>2026-11-23</lastmod></url>
   <url><loc>%SITE%/remove-bg-alternative/</loc><lastmod>2026-12-03</lastmod></url>
-  <url><loc>%SITE%/how-to-remove-background/</loc><lastmod>2026-11-22</lastmod></url>
-  <url><loc>%SITE%/bulk-background-remover/</loc><lastmod>2026-11-22</lastmod></url>
-  <url><loc>%SITE%/remove-background-from-gif/</loc><lastmod>2026-11-23</lastmod></url>
+  <url><loc>%SITE%/how-to-remove-background/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/bulk-background-remover/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/remove-background-from-gif/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/background-removal-in-the-browser/</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>%SITE%/de/remove-bg-alternative/</loc><lastmod>2026-12-03</lastmod></url>
-  <url><loc>%SITE%/de/how-to-remove-background/</loc><lastmod>2026-11-22</lastmod></url>
+  <url><loc>%SITE%/de/how-to-remove-background/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/de/bulk-background-remover/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/de/remove-background-from-gif/</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>%SITE%/es/remove-bg-alternative/</loc><lastmod>2026-12-03</lastmod></url>
-  <url><loc>%SITE%/es/how-to-remove-background/</loc><lastmod>2026-11-22</lastmod></url>
+  <url><loc>%SITE%/es/how-to-remove-background/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/es/bulk-background-remover/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/es/remove-background-from-gif/</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>%SITE%/fr/remove-bg-alternative/</loc><lastmod>2026-12-03</lastmod></url>
-  <url><loc>%SITE%/fr/how-to-remove-background/</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>%SITE%/fr/how-to-remove-background/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/fr/bulk-background-remover/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/fr/remove-background-from-gif/</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>%SITE%/pt-br/remove-bg-alternative/</loc><lastmod>2026-12-03</lastmod></url>
-  <url><loc>%SITE%/pt-br/how-to-remove-background/</loc><lastmod>2026-11-22</lastmod></url>
+  <url><loc>%SITE%/pt-br/how-to-remove-background/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/pt-br/bulk-background-remover/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/pt-br/remove-background-from-gif/</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>%SITE%/id/remove-bg-alternative/</loc><lastmod>2026-12-03</lastmod></url>
-  <url><loc>%SITE%/id/how-to-remove-background/</loc><lastmod>2026-11-22</lastmod></url>
+  <url><loc>%SITE%/id/how-to-remove-background/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/id/bulk-background-remover/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>%SITE%/id/remove-background-from-gif/</loc><lastmod>2026-12-03</lastmod></url>
 </urlset>

@@ -19,4 +19,5 @@
 - [How to remove a background](%SITE%/how-to-remove-background/): step by step
 - [Bulk background remover](%SITE%/bulk-background-remover/): many photos at once, Download all as a zip
 - [Remove the background from a GIF](%SITE%/remove-background-from-gif/): animated GIFs, frame by frame
+- [How it works](%SITE%/background-removal-in-the-browser/): the models, ONNX Runtime Web on WebGPU and WebAssembly, the GPU fallback chain
 - [Source](https://github.com/kevinebaugh/goodbye.bg): AGPL-3.0

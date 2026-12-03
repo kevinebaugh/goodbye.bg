@@ -14,9 +14,9 @@ import { zipSync, unzipSync } from "fflate";
 import { root, CHROME, tmp, sleep, t0, procs, results, check, report, assert, pngBytes, figure, gifBytes, fx, magic, kind, gifFrames, freePort, run, cleanup, browser, startChrome, context, OBSERVE, page, download, addPhotos, CARDS, engineOf, allDone, names, KEPT, kept, noErrors, cspClean, click, LAYOUT, laidOut } from "./harness.mjs";
 
 /* ---------- the checks ---------- */
-const TRANSLATED = ["de", "es", "fr", "pt-br", "id"].flatMap((l) => [`/${l}/remove-bg-alternative/`, `/${l}/how-to-remove-background/`]);
+const TRANSLATED = ["de", "es", "fr", "pt-br", "id"].flatMap((l) => [`/${l}/remove-bg-alternative/`, `/${l}/how-to-remove-background/`, `/${l}/bulk-background-remover/`, `/${l}/remove-background-from-gif/`]);
 // Text pages in English only (so far): no hreflang, same rules otherwise.
-const ENGLISH_ONLY = ["/bulk-background-remover/", "/remove-background-from-gif/"];
+const ENGLISH_ONLY = ["/background-removal-in-the-browser/"];
 let base, engine;
 try {
   if (!process.argv.includes("--no-build")) {
@@ -810,7 +810,7 @@ try {
     assert(r.status === 303 && r.headers.get("location") === "/", "/share does not send to the app");
   });
   await check("pages: SEO and 404 pages load clean, in Nunito", async () => {
-    for (const path of ["/remove-bg-alternative/", "/how-to-remove-background/", ...ENGLISH_ONLY, ...TRANSLATED, "/no-such-page", "/"]) {
+    for (const path of ["/remove-bg-alternative/", "/how-to-remove-background/", "/bulk-background-remover/", "/remove-background-from-gif/", ...ENGLISH_ONLY, ...TRANSLATED, "/no-such-page", "/"]) {
       const r = await fetch(base + path);
       assert(r.status === (path === "/no-such-page" ? 404 : 200), `${path}: status ${r.status}`);
       if (/\/.+\/$/.test(path)) assert(/script-src 'none'/.test(r.headers.get("content-security-policy") || ""), `${path}: CSP missing`);
@@ -837,7 +837,7 @@ try {
   });
   await check("pages: translations link each other (hreflang, canonical, sitemap)", async () => {
     const sitemap = await (await fetch(base + "/sitemap.xml")).text();
-    for (const path of ["/remove-bg-alternative/", "/how-to-remove-background/", ...ENGLISH_ONLY, ...TRANSLATED]) {
+    for (const path of ["/remove-bg-alternative/", "/how-to-remove-background/", "/bulk-background-remover/", "/remove-background-from-gif/", ...ENGLISH_ONLY, ...TRANSLATED]) {
       const t = await (await fetch(base + path)).text();
       const canon = t.match(/<link rel="canonical" href="([^"]+)"/)?.[1] || "";
       assert(canon.endsWith(path), `${path}: canonical ${canon}`);

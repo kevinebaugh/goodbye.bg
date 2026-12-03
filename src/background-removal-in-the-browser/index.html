@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Background Removal in the Browser With WebGPU – goodbye.bg</title>
+<meta name="description" content="How goodbye.bg runs BiRefNet in the browser: ONNX Runtime Web on WebGPU and WebAssembly, the two model rewrites WebGPU needed, a GPU fallback chain, and edge refinement.">
+<link rel="canonical" href="%SITE%/background-removal-in-the-browser/">
+<!--%HREFLANG%-->
+<meta name="theme-color" content="#69d2e7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e262b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"> <!-- Slack, older browsers: no SVG icons -->
+<link rel="preload" href="/fonts/nunito-latin-5.3.0.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="/">goodbye<span>.bg</span><i class="wave" aria-hidden="true">👋</i></a>
+</header>
+
+<main class="page">
+  <h1>Background removal in the browser</h1>
+  <p class="lede">goodbye.bg cuts photos out on the visitor’s device, with no server doing the work. This is how it runs a modern segmentation model in a web page.</p>
+
+  <h2>The models</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><td></td><th>Where</th><th>Speed</th></tr></thead>
+    <tbody>
+      <tr><th>BiRefNet lite, 1024 px, fp16 (MIT, 93 MB)</th><td>WebGPU on computers</td><td>280 to 300 ms a photo on an M-series Mac</td></tr>
+      <tr><th>BiRefNet lite, 640 px (95 MB)</th><td>WebAssembly, 4 threads (2 on iPhones)</td><td>5 to 8 s a photo on an iPhone</td></tr>
+      <tr><th>ISNet, 1024 px, fp16 (AGPL, 88 MB)</th><td>WebGPU fallback, and the retry after 👎 on the CPU</td><td>150 to 300 ms a photo on a GPU</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>On 923 photos with hand-made masks, BiRefNet scored an IoU of 0.960 against ISNet’s 0.894. It holds up best where ISNet struggles: close-ups over a blurred background, busy backdrops and small subjects.</p>
+
+  <h2>The runtime</h2>
+  <p>ONNX Runtime Web 1.31.1 runs in its own module Worker, so the page never stalls. The page draws each photo to 1024×1024 and sends the pixels; the worker builds the model’s input and sends back the mask, which the page scales to the photo’s full size. The runtime’s 28.7 MB WebAssembly file is split into parts, because Cloudflare Pages serves at most 25 MiB a file, and handed to ONNX Runtime as <code>wasmBinary</code>. The runtime and model files have versioned URLs and are cached for good.</p>
+  <p>WebAssembly threads need a cross-origin isolated page, so the app sends COOP and COEP headers. Safari needs <code>Cross-Origin-Embedder-Policy: require-corp</code>; it ignores <code>credentialless</code>.</p>
+
+  <h2>Making BiRefNet run on WebGPU</h2>
+  <p>The exported model did not run on WebGPU as it was. Two rewrites fixed it, and now all 3,820 nodes run on the GPU:</p>
+  <ul>
+    <li><strong>Wide Concat and Split.</strong> WebGPU limits how many storage buffers a shader can use (10 on the GPUs tested), and some ops had more inputs or outputs than that. A script splits them into trees of at most 6.</li>
+    <li><strong>Deformable convolutions.</strong> The export spelled out the decoder’s 20 deformable convolutions as GatherND over every tap at once, with 392 MiB tensors that ran out of memory. A script replaces each with GridSample and a plain convolution, a few kernel rows at a time. The mask differs from the original by 0.0005 on average.</li>
+  </ul>
+
+  <h2>When the GPU can’t keep up</h2>
+  <p>Some GPUs fail, run out of memory or are too slow for BiRefNet. Before it says Ready, the GPU worker runs one warm-up photo, which compiles the shaders and proves the GPU works. Each tier runs in its own worker, because a failed WebGPU run takes down ONNX Runtime’s WebAssembly instance for the whole worker. The chain:</p>
+  <ol>
+    <li>BiRefNet on WebGPU. It steps down if it fails, if its start takes over 10 s, or if its first photo takes over 2 s.</li>
+    <li>ISNet on WebGPU. It steps down on a failure, a hang or NaN output.</li>
+    <li>BiRefNet 640 on WebAssembly.</li>
+  </ol>
+  <p>The photo in progress moves to the next tier, and the browser remembers the outcome for 30 days. Computers that report under 8 GB of memory, some Intel GPUs and Firefox start on ISNet: BiRefNet failed or was too slow to start there. iPhones and iPads always use WebAssembly: WebGPU crashed the tab there one try in two.</p>
+
+  <h2>After the model</h2>
+  <p>Where the mask is soft over more than 3 pixels, as with hair, fur and fluff, a guided filter redraws it from the photo’s colours; crisp edges stay as they are. On a held-out set it made 12 photos better and none worse. Then the result is cropped to the subject with a small margin and saved as a transparent PNG at the photo’s own resolution (up to 16 megapixels in Safari, 64 elsewhere).</p>
+
+  <h2>Offline</h2>
+  <p>A service worker keeps the runtime and the model. After the first cut-out the page works with no connection, threads included, because the cached responses keep their isolation headers.</p>
+
+  <h2>Source</h2>
+  <p>Everything is in the <a href="https://github.com/kevinebaugh/goodbye.bg">goodbye.bg repository</a> (AGPL-3.0, because of ISNet): the page, the worker, and the scripts that rewrite the model.</p>
+
+  <p><a class="big" href="/">Try it on a photo</a></p>
+</main>
+
+<footer class="foot">
+  <p><a href="/">Background remover</a> · <a href="/how-to-remove-background/">How to</a> · <a href="/remove-bg-alternative/">remove.bg alternative</a> · <a href="https://github.com/kevinebaugh/goodbye.bg">Source</a></p>
+</footer>
+</body>
+</html>
