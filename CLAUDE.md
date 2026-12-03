@@ -18,6 +18,7 @@ Measurements and the history behind the decisions below: `docs/history.md`. Othe
     npm run deploy       # manual fallback: wrangler pages deploy to project goodbye-bg-git
     npm run test         # smoke tests (about 40 s): build, serve, headless Chrome; run before pushing
     node scripts/test/offline.mjs   # offline/install test (about 1.5 min); its upgrade step edits dist/: rebuild after
+    node scripts/gsc.mjs # Search Console, read only (--days N, --index); key in ~/.config/goodbye-bg/gsc.json
     npm run indexnow     # after a deploy that changed text pages: tells Bing and others (IndexNow); -- --all for every page
     npm run test:journeys  # seeded random action sequences, the page checked after each step (about 6 min); SEED= replays one
     npm run test:x       # WebKit (computer + iPhone) and Firefox via Playwright (about 2 min); once: npx playwright install webkit firefox

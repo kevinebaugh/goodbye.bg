@@ -82,7 +82,7 @@ Status 2026-11-23:
   atakanaltok/awesome-useful-websites#405, mikbry/awesome-webgpu#145, hemanth/awesome-pwa#655 (**added 2026-11-26**: the maintainer committed the entry himself after a merge conflict and closed the PR),
   mcuking/Awesome-WebAssembly-Applications#102 (**merged 2026-11-24**).
 - **Opened 2026-12-03:** ikaijua/Awesome-AITools#1855, replacing the closed remove.bg row with goodbye.bg (EN and CN).
-- **Waiting on Kevin's Google sign-in in the built-in browser:** a weekly read of Search Console queries in the daily check.
+- **Search Console API** (2026-12-03): see §6.
 - **Skipped:** awesome-selfhosted (needs a first release over 4 months old), lissy93/pluja awesome-privacy (their image
   sections are full editors; product ads are a stretch for their rules), Awesome-Design-Tools (unmaintained since 2024).
 - **Need Kevin's accounts:** AlternativeTo (add goodbye.bg as an alternative to remove.bg: the page assistants and
@@ -107,6 +107,14 @@ In order:
    Web") on a dev blog or dev.to. These earn real links from developers.
 
 ## 6. Measure
+
+- `node scripts/gsc.mjs` (`--days N`, `--index` to inspect every sitemap page): Search Console's queries, pages,
+  countries and days, read only. Service account `gsc-reader@goodbye-bg.iam.gserviceaccount.com` (Google Cloud
+  project goodbye-bg) with Restricted access to the domain property; its key is `~/.config/goodbye-bg/gsc.json` on
+  Kevin's Mac, never in the repo. The daily discovery check runs it. `gsc-reader-346` is a second service account with
+  no key, added by mistake: safe to remove.
+- First read (2026-12-03, 28 days): 3 clicks, 540 impressions, average position 44. The alternative page sits at 5.2,
+  "bg remover gif" at 1.7; the French how-to page gets the most impressions after `/` (128) but at position 75.
 
 - Search Console: impressions and position for the keywords above, weekly. No analytics on the site; Search
   Console needs none.
