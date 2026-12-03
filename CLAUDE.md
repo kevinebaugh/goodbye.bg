@@ -112,8 +112,8 @@ photo; a separate worker is required because a failed WebGPU run aborts ORT's wa
   The time limits count only while the page is in view; hidden, only the hang limit counts. A slow first photo keeps
   its result. ISNet on the GPU steps down to the CPU on a failure, NaN, or a hang (30 s warm-up, 15 s a run).
 - A failure before the worker has the model (download, offline, worker script) is not a GPU failure: "Could not load".
-- Computers reporting `navigator.deviceMemory` under 8, or an Intel GPU of gen-9 or older (2026-12-01: BiRefNet's slow
-  start there cost a first photo about 20 s; debug step `gpu-old-intel`), or Firefox (2026-12-02: BiRefNet failed or was
+- Computers reporting `navigator.deviceMemory` under 8, or an Intel GPU of gen-9 or older or gen-12lp (2026-12-01: BiRefNet's slow
+  start there cost a first photo about 20 s; gen-12lp, 2026-12-02: a warm-up timeout and a slow first photo; debug step `gpu-old-intel`), or Firefox (2026-12-02: BiRefNet failed or was
   too slow to start in both Firefox 161 visits on Windows; debug step `gpu-firefox`), start on ISNet on the GPU.
 - The outcome is kept in localStorage `gb-gpu` (tier, user agent, runtime/model version, date); a browser update, new
   runtime or model, or 30 days start over. Never written under `?engine=`, `?model=` or `?gpufail=`.
