@@ -41,7 +41,8 @@ left for whoever owns that file. Recommended:
    Later, only if Search Console shows the queries: `/transparent-background/`, `/remove-background-iphone/`,
    `/remove-background-android/`. Each needs real, distinct content. Thin near-duplicates hurt.
 4. **done** 2026-11-21: the alternative page has an honest comparison (what we don't do: on 2026-11-21 new background, brush and API; backgrounds and the brush shipped on 2026-11-22 and the page says so, which leaves the API), what to do with credits, past images and API keys, and an "Updated" date.
-5. Update the alternative page on 1 December 2026 ("remove.bg has shut down") and set `dateModified`.
+5. **done** 2026-12-03: the alternative page (six languages) and `llms.txt` say remove.bg closed on 1 December 2026.
+   Checked that day: remove.bg 301s to Canva's background remover, `/help` to Canva's help, `/api` to Leonardo.Ai's docs.
 
 ## 4. Technical
 
