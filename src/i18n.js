@@ -59,7 +59,7 @@ export const LANGS = {
     ],
     t: {
       // index.html
-      "Remove Image Background Free, Private – goodbye.bg": "Hintergrund entfernen, kostenlos und privat – goodbye.bg",
+      "Remove BG Online Free: Image Background Remover – goodbye.bg": "Hintergrund entfernen, kostenlos und privat – goodbye.bg",
       "Say goodbye<br>to the background.": "Tschüss,<br>Hintergrund.",
       "Drop, paste, or pick a photo. It’s cut out right on your device.": "Foto ablegen, einfügen oder auswählen. Es wird direkt auf deinem Gerät freigestellt.",
       "Paste or pick a photo. It’s cut out right on your device.": "Foto einfügen oder auswählen. Es wird direkt auf deinem Gerät freigestellt.",
@@ -211,7 +211,7 @@ export const LANGS = {
       "Ya casi…",
     ],
     t: {
-      "Remove Image Background Free, Private – goodbye.bg": "Quitar el fondo de una imagen gratis y en privado – goodbye.bg",
+      "Remove BG Online Free: Image Background Remover – goodbye.bg": "Quitar el fondo de una imagen gratis y en privado – goodbye.bg",
       "Say goodbye<br>to the background.": "Dile adiós<br>al fondo.",
       "Drop, paste, or pick a photo. It’s cut out right on your device.": "Arrastra, pega o elige una foto. Se recorta en tu propio dispositivo.",
       "Paste or pick a photo. It’s cut out right on your device.": "Pega o elige una foto. Se recorta en tu propio dispositivo.",
@@ -360,7 +360,7 @@ export const LANGS = {
       "Presque arrivé…",
     ],
     t: {
-      "Remove Image Background Free, Private – goodbye.bg": "Supprimer l’arrière-plan d’une image, gratuit et privé – goodbye.bg",
+      "Remove BG Online Free: Image Background Remover – goodbye.bg": "Supprimer l’arrière-plan d’une image, gratuit et privé – goodbye.bg",
       "Say goodbye<br>to the background.": "Adieu,<br>l’arrière-plan.",
       "Drop, paste, or pick a photo. It’s cut out right on your device.": "Déposez, collez ou choisissez une photo. Elle est détourée directement sur votre appareil.",
       "Paste or pick a photo. It’s cut out right on your device.": "Collez ou choisissez une photo. Elle est détourée directement sur votre appareil.",
@@ -509,7 +509,7 @@ export const LANGS = {
       "Quase lá…",
     ],
     t: {
-      "Remove Image Background Free, Private – goodbye.bg": "Remover fundo de imagem grátis e com privacidade – goodbye.bg",
+      "Remove BG Online Free: Image Background Remover – goodbye.bg": "Remover fundo de imagem grátis e com privacidade – goodbye.bg",
       "Say goodbye<br>to the background.": "Diga tchau<br>para o fundo.",
       "Drop, paste, or pick a photo. It’s cut out right on your device.": "Arraste, cole ou escolha uma foto. O recorte é feito no seu próprio aparelho.",
       "Paste or pick a photo. It’s cut out right on your device.": "Cole ou escolha uma foto. O recorte é feito no seu próprio aparelho.",
@@ -658,7 +658,7 @@ export const LANGS = {
       "Hampir sampai…",
     ],
     t: {
-      "Remove Image Background Free, Private – goodbye.bg": "Hapus latar belakang gambar gratis dan privat – goodbye.bg",
+      "Remove BG Online Free: Image Background Remover – goodbye.bg": "Hapus latar belakang gambar gratis dan privat – goodbye.bg",
       "Say goodbye<br>to the background.": "Selamat tinggal,<br>latar belakang.",
       "Drop, paste, or pick a photo. It’s cut out right on your device.": "Seret, tempel, atau pilih foto. Diproses langsung di perangkat Anda.",
       "Paste or pick a photo. It’s cut out right on your device.": "Tempel atau pilih foto. Diproses langsung di perangkat Anda.",
