@@ -81,7 +81,7 @@ Status 2026-11-23:
 - **List pull requests opened 2026-11-23** (Kevin's GitHub, disclosed as his): diegoleme/awesome-open-source-alternatives#103,
   atakanaltok/awesome-useful-websites#405, mikbry/awesome-webgpu#145, hemanth/awesome-pwa#655 (**added 2026-11-26**: the maintainer committed the entry himself after a merge conflict and closed the PR),
   mcuking/Awesome-WebAssembly-Applications#102 (**merged 2026-11-24**).
-- **Opened 2026-12-03:** ikaijua/Awesome-AITools#1855, replacing the closed remove.bg row with goodbye.bg (EN and CN).
+- **Merged 2026-12-04:** ikaijua/Awesome-AITools#1855, replacing the closed remove.bg row with goodbye.bg (EN and CN).
 - **Search Console API** (2026-12-03): see §6.
 - **Skipped:** awesome-selfhosted (needs a first release over 4 months old), lissy93/pluja awesome-privacy (their image
   sections are full editors; product ads are a stretch for their rules), Awesome-Design-Tools (unmaintained since 2024).
