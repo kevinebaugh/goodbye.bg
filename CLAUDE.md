@@ -229,7 +229,8 @@ without a visit; private windows refuse Blobs, so nothing is kept there.
   Download all sticks to its bottom edge. The grid uses the window's width (up to 1800 px).
 - Only the photo being worked on waves and shows a quip; waiting cards stay still. Not before it has taken 0.7 s
   (`QUIP_AFTER`; Kevin, 2026-11-30: on a computer they hopped from card to card twice a second; a 👎 retry shows its
-  quip at once and for at least 0.9 s, `RETRY_SEEN`). It is the lightest photo on screen,
+  quip at once and for at least 0.9 s, `RETRY_SEEN`). A model download still going after 10 s puts "Downloading model: 40%"
+  in the quips' place until it's in (`dlLine`; Kevin, 2026-12-09, after two visits on slow connections waited minutes). It is the lightest photo on screen,
   with a soft light sweeping across it. The wave and quip live in the card's bar (where
   Download appears when done), never on the photo: the subject is what stays (Kevin, 2026-11-21). Phone cards (165 px
   and under) hide remove while working so the quip gets the room; the smallest cards show only the wave. A quip can

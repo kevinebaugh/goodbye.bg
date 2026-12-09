@@ -589,7 +589,8 @@ try {
     const src = readFileSync(join(root, "src/app.js"), "utf8");
     const list = (name) => [...src.split(`const ${name} = [`)[1].split("];")[0].matchAll(/^\s*"((?:[^"\\]|\\.)+)",?\s*$/gm)].map((m) => m[1]);
     const all = { en: [...list("QUIPS_EN"), ...list("RETRY_QUIPS_EN")] };
-    for (const [k, l] of Object.entries(LANGS)) all[k] = [...l.quips, ...l.retryQuips];
+    for (const [k, l] of Object.entries(LANGS)) all[k] = [...l.quips, ...l.retryQuips, l.t["Downloading model: {n}%"].replace("{n}", 100)];
+    all.en.push("Downloading model: 100%"); // a slow download's line, in the quips' place
     assert(all.en.length > 30, `only ${all.en.length} English quips found in src/app.js`);
     const cx = await context(), q = await page(cx, { w: 1280, h: 900 });
     await q.go(`${base}/?ads=0`);

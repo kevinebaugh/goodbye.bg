@@ -120,7 +120,8 @@ function placeTell() {
   t.classList.toggle("above", above);
 }
 addEventListener("resize", placeTell);
-// Setup progress goes to the console only. People need to know when something fails, not how it is going.
+// Setup progress goes to the console only. People need to know when something fails, not how it is going (except a
+// slow model download: dlLine).
 let lastStatus = "";
 function status(msg) { if (msg !== lastStatus) console.info(`goodbye.bg: ${(lastStatus = msg)}`); }
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -486,9 +487,9 @@ async function startEngine(name, want = "") {
     w.onerror = (e) => { e.preventDefault?.(); fail(e.message || "Engine worker crashed"); for (const j of jobs.values()) j.reject(new Error("Engine worker crashed")); jobs.clear(); };
     w.onmessage = ({ data }) => {
       if (data.type === "dbg") dbg("worker:" + data.step, data.data);
-      else if (data.type === "progress") status(`Downloading model: ${Math.floor(data.f * 10) * 10}%`);
+      else if (data.type === "progress") { status(`Downloading model: ${Math.floor(data.f * 10) * 10}%`); dlAt ||= performance.now(); dlF = data.f; dlShow(); }
       else if (data.type === "loaded") {
-        loaded = true; status("Starting up…");
+        loaded = true; status("Starting up…"); dlAt = 0; dlF = -1;
         if (name === "gpu") {
           const hang = () => fail("GPU warm-up timed out"), h0 = hides;
           if (engineModel !== "birefnet" || params.has("model") || document.hidden) timer = setTimeout(hang, GPU_WARMUP_TIMEOUT);
@@ -1567,14 +1568,24 @@ async function run() {
 // batch they hopped from card to card twice a second (Kevin, 2026-11-30: "jittery/headache-inducing"). The card stays
 // as it waited until then. clearInterval also clears the pending timeout (one list of timers).
 const QUIP_AFTER = 700;
+// A slow model download (Kevin, 2026-12-09, after two visits on slow connections waited minutes with only quips): once
+// it has run DL_SHOW, the photo being worked on says how far it is, in place of its quips, until the model is in.
+const DL_SHOW = 10_000;
+let dlAt = 0, dlF = -1;
+const dlLine = () => (dlF >= 0 && performance.now() - dlAt > DL_SHOW ? t("Downloading model: {n}%", { n: Math.floor(dlF * 10) * 10 }) : "");
+function dlShow() {
+  const line = dlLine(), it = line && items.find((i) => i.quip && i.el.card.classList.contains("working") && !i.failed);
+  if (it && it.el.say.textContent !== line) say(it, line);
+}
 function startQuips(it, list = QUIPS, after = QUIP_AFTER) {
   let line = Math.floor(Math.random() * list.length);
   clearInterval(it.quip);
+  const next = (q) => { const dl = dlLine(); if (it.failed) return; if (!dl) say(it, q); else if (it.el.say.textContent !== dl) say(it, dl); };
   it.quip = setTimeout(() => {
     if (it.failed) return;
     it.el.card.classList.remove("queued");
-    say(it, list[line]);
-    it.quip = setInterval(() => { if (!it.failed) say(it, list[++line % list.length]); }, 1600);
+    next(list[line]);
+    it.quip = setInterval(() => next(list[++line % list.length]), 1600);
   }, after);
 }
 // One line of status in the bar (each new line rises in); the card shows the bar's status instead of its controls.
