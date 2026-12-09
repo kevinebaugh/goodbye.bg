@@ -2145,8 +2145,14 @@ function drawTote(c, src) {
 }
 
 // Photoreal 3D first (render3d.mjs: Three.js, loaded on first use); the 2D drawings above if WebGL isn't there.
-let r3d = null;
-const load3d = () => (r3d ||= import("./render3d.mjs").catch((e) => { report("3d-failed", e); return null; }));
+// A failed load (a slow connection busy with the model, 2026-12-08) draws that card in 2D and lets a later card try
+// again, twice more, at a new URL (a browser may keep the failed import).
+let r3d = null, tries3d = 0;
+const load3d = () => (r3d ||= import("./render3d.mjs" + (tries3d ? `?try=${tries3d}` : "")).catch((e) => {
+  if (!tries3d) report("3d-failed", e);
+  if (++tries3d < 3) r3d = null;
+  return null;
+}));
 const product = (kind, draw2d) => async (c, src) => {
   const m = await load3d();
   if (m) try { m.render(kind, c, src, DARK.matches); return; }

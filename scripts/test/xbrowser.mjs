@@ -280,7 +280,7 @@ async function target(name, t, base) {
     return `${n} frames`;
   });
 
-  if (!t.phone && isWebKit) await check(pre + "CPU engine (?engine=cpu)", async () => {
+  if (!t.phone) await check(pre + "CPU engine (?engine=cpu)", async () => {
     const q = await ctx.newPage();
     await q.goto(app("&engine=cpu"));
     await addPhotos(q, ["cpu"]);
