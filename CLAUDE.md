@@ -386,7 +386,9 @@ Anonymous counts the page sends (never photo data), to Workers Analytics Engine 
   look up the column in that deploy's file), only this site's scripts, at most 5 a visit, "ResizeObserver loop" skipped.
   The smoke test fails on any crash report, so a new script error shows up there first.
 - Page views: the first GET `/api/count?view=1&from=<host>` writes blob1 'view', blob2 device, blob3 referring host,
-  blob4 country (no IP, no cookies). Launch links can carry `?ref=<tag>` (or `utm_source`), sent as `from=ref.<tag>`
+  blob4 country (no IP, no cookies), blob5 `new`, `again` (same day), `back` (an earlier day) or `back-used` (an earlier
+  day, and a cut-out was made here before): from `gb-seen` (last visit day, kept on the device) and `gb-model`; Kevin,
+  2026-12-15, "do people come back?" Data from 2026-12-15. Safari forgets it after 7 days without a visit. Launch links can carry `?ref=<tag>` (or `utm_source`), sent as `from=ref.<tag>`
   and then taken out of the address bar. A Pages Function on `/` was avoided: `_headers` (COEP/COOP) would not apply.
 - Ads (`functions/go/[id].js`): blob1 'adseen'/'adclick'/'adcap', blob2 partner, blob5 variant, blob6 label ('ad' or
   'sponsored'), blob7 cta index.
@@ -414,6 +416,8 @@ Queries (`POST /accounts/<account>/analytics_engine/sql`, text/plain body):
     FROM goodbye_bg_ratings WHERE index1 = 'stat' GROUP BY what, first, device, engine ORDER BY n DESC
     SELECT blob1 AS step, blob5 AS from_site, count() AS visits
     FROM goodbye_bg_ratings WHERE index1 = 'stat' AND blob3 = 'first' GROUP BY step, from_site
+    SELECT toDate(timestamp) AS day, blob5 AS visit, count() AS views
+    FROM goodbye_bg_ratings WHERE blob1 = 'view' AND blob5 != '' GROUP BY day, visit ORDER BY day DESC
     SELECT blob2 AS lang, blob1 AS vote, count() AS n
     FROM goodbye_bg_ratings WHERE blob1 IN ('tr-up','tr-down') GROUP BY lang, vote
 

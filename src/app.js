@@ -335,8 +335,14 @@ let visitFrom = "";
     } catch {}
   }
   visitFrom = from === location.hostname ? "" : from;
+  // Does anyone come back? (Kevin, 2026-12-15.) This browser's last visit day stays on the device (gb-seen); the view
+  // says only new, again (same day), back (an earlier day) or back-used (an earlier day, a cut-out made here before).
+  // No identifier. Safari clears it after 7 days without a visit, so slower returns count as new there.
+  let seen = "", used = false, today = new Date().toLocaleDateString("sv"); // YYYY-MM-DD, local
+  try { seen = localStorage.getItem("gb-seen") || ""; used = !!localStorage.getItem("gb-model"); localStorage.setItem("gb-seen", today); } catch {}
+  const visit = !seen ? "new" : seen === today ? "again" : used ? "back-used" : "back";
   try {
-    const r = await (await fetch(`/api/count?view=1&from=${encodeURIComponent(visitFrom)}`)).json();
+    const r = await (await fetch(`/api/count?view=1&from=${encodeURIComponent(visitFrom)}&visit=${visit}`)).json();
     if (r.n >= 0) renderCount(Math.max(countShown, r.n, countMax));
     countPace = r.perMin || 0; growCount();
   } catch {}

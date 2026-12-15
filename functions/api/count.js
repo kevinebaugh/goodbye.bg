@@ -9,12 +9,14 @@ const WINDOW = 10 * 60 * 1000; // move the pace snapshot forward every 10 minute
 const json = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 // GET ?view=1 (the page's first call after it loads) also counts a page view in the ratings dataset: the
-// device kind, the site the visitor came from (hostname only) and the country. No IP address, no cookies.
+// device kind, the site the visitor came from (hostname only), the country and new/again/back/back-used (whether this
+// browser was here before, app.js). No IP address, no cookies, no identifier.
 function countView(request, env) {
   const url = new URL(request.url);
   if (url.searchParams.get("view") !== "1" || !env.RATINGS) return;
   const from = (url.searchParams.get("from") || "").toLowerCase().replace(/^www\./, "").replace(/[^a-z0-9.-]/g, "").slice(0, 80);
-  env.RATINGS.writeDataPoint({ blobs: ["view", device(request), from, request.cf?.country || ""], doubles: [1], indexes: ["view"] });
+  const visit = ["new", "again", "back", "back-used"].includes(url.searchParams.get("visit")) ? url.searchParams.get("visit") : "";
+  env.RATINGS.writeDataPoint({ blobs: ["view", device(request), from, request.cf?.country || "", visit], doubles: [1], indexes: ["view"] });
 }
 
 export async function onRequestGet({ request, env }) {
