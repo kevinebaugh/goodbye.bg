@@ -766,6 +766,64 @@ try {
     return e;
   });
 
+  // A slow BiRefNet start (10 s) steps down to BiRefNet 640 on the GPU, and the next visit starts there. The failure goes in
+  // through the worker's init message, not ?gpufail=, because the tier is only remembered without test switches.
+  await check("gpu gate: BiRefNet too slow, 640 takes over and is remembered", async () => {
+    if (engine !== "gpu") return { skip: "no WebGPU with shader-f16 in this headless Chrome" };
+    const c8 = await context(), g = await page(c8);
+    await g.s("Page.addScriptToEvaluateOnNewDocument", { source: `{ const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, ...a) { return post.call(this, m?.type === "init" ? { ...m, fail: "birefnet-slow" } : m, ...a); }; }` });
+    await g.go(`${base}/?ads=0`);
+    await addPhotos(g, ["first"]);
+    await allDone(g, 1, 90000);
+    const e1 = await engineOf(g, '#grid > .card[aria-label^="first"]'); assert(e1 === "gpu-birefnet640", `ran on ${e1}`);
+    assert(g.errors.some((x) => x.includes('"birefnet-slow-start"')), "no birefnet-slow-start report");
+    const tier = await g.ev(`JSON.parse(localStorage.getItem("gb-gpu") || "{}").tier`); assert(tier === "birefnet640", `remembered ${tier}`);
+    const n = g.errors.length;
+    await g.go(`${base}/?ads=0`);
+    await addPhotos(g, ["second"]);
+    await allDone(g, 2, 60000);
+    const e2 = await engineOf(g, '#grid > .card[aria-label^="second"]'); assert(e2 === "gpu-birefnet640", `the next visit ran on ${e2}`);
+    assert(g.errors.length === n, "BiRefNet was tried again: " + g.errors.slice(n).join(" "));
+    await g.close();
+    return `${e1}, then ${e2}`;
+  });
+
+  const gen12 = `if (navigator.gpu) { const r = navigator.gpu.requestAdapter.bind(navigator.gpu); navigator.gpu.requestAdapter = async (o) => { const a = await r(o); if (a) Object.defineProperty(a, "info", { value: { vendor: "intel", architecture: "gen-12lp" } }); return a; }; }`;
+  await check("gpu gate: Iris Xe starts on 640; a 👎 runs ISNet, the next photo 640 again", async () => {
+    if (engine !== "gpu") return { skip: "no WebGPU with shader-f16 in this headless Chrome" };
+    const c9 = await context(), g = await page(c9);
+    await g.s("Page.addScriptToEvaluateOnNewDocument", { source: gen12 });
+    await g.go(`${base}/?confetti=0`);
+    await addPhotos(g, ["first"]);
+    await allDone(g, 1, 60000);
+    const n = g.votes.length;
+    await click(g, "#grid > .card .rates > .rate:last-child");
+    await g.until(`(() => { const c = document.querySelector("#grid > .card"), up = c.querySelector(".rate");
+      return !c.classList.contains("working") && !up.disabled && up.style.visibility !== "hidden"; })()`, 60000, "the retry's result");
+    assert(g.votes[n]?.engine === "gpu-birefnet640", "👎 vote " + JSON.stringify(g.votes[n]));
+    const e1 = await engineOf(g); assert(e1 === "gpu", `the retry ran on ${e1}`);
+    await addPhotos(g, ["after"]);
+    await allDone(g, 2, 60000);
+    const e2 = await engineOf(g, '#grid > .card[aria-label^="after"]'); assert(e2 === "gpu-birefnet640", `the next photo ran on ${e2}`);
+    noErrors(g);
+    await g.close();
+    return `gpu-birefnet640, ${e1}, ${e2}`;
+  });
+
+  await check("gpu gate: 640 fails to start, ISNet on the GPU finishes", async () => {
+    if (engine !== "gpu") return { skip: "no WebGPU with shader-f16 in this headless Chrome" };
+    const c10 = await context(), g = await page(c10);
+    await g.s("Page.addScriptToEvaluateOnNewDocument", { source: gen12 });
+    await g.go(`${base}/?gpufail=birefnet640-init&confetti=0`);
+    await addPhotos(g, ["first"]);
+    await allDone(g, 1, 90000);
+    const e = await engineOf(g); assert(e === "gpu", `ran on ${e}`);
+    const r = g.errors.find((x) => x.includes('"birefnet-start-failed"')); assert(r?.includes('"engine":"gpu-birefnet640"'), "report: " + r);
+    noErrors(g, [/birefnet-start-failed/]);
+    await g.close();
+    return e;
+  });
+
   // Other languages: a browser set to German gets the page in German from the first paint, with no layout shift.
   await check("i18n: a German browser gets German, from the first paint", async () => {
     const c = await context(), d = await page(c, { w: 390, h: 844, mobile: true, lang: "de-DE,de;q=0.9,en;q=0.8" });

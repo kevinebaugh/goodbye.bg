@@ -175,7 +175,7 @@ dbg("load", { ua: navigator.userAgent.slice(0, 160), dpr: devicePixelRatio, w: i
 const GPU_WARMUP_TIMEOUT = 30_000, GPU_RUN_TIMEOUT = 15_000; // longer counts as hung
 let worker = null, engineName = "", engineModel = "", engineWant = "", engineReady = null, gpuBroken = false, jobId = 0;
 // What votes and crash reports call the engine: "gpu" and "cpu" run ISNet, "gpu-birefnet" BiRefNet, "cpu-birefnet640"
-// BiRefNet at 640.
+// and "gpu-birefnet640" BiRefNet at 640.
 const engineTag = () => (engineName || "cpu") + (engineModel && engineModel !== "isnet" ? "-" + engineModel : "");
 const jobs = new Map();
 
@@ -197,18 +197,19 @@ const THREADS = +params.get("threads") || (IOS ? 2 : 4);
 const MAX_BATCH = +params.get("maxbatch") || (DESKTOP && !IOS && !COARSE.matches && (navigator.deviceMemory || 8) >= 8 ? 100 : 50);
 
 /* ---------- GPU gate ----------
-   Adapter limits can't tell a weak GPU from a strong one, so the gate acts at run time. Three tiers:
-   BiRefNet on the GPU (computers, GPU peak about 3 GB), ISNet on the GPU (about 1 GB, 0.1 to 0.3 s a photo),
-   the CPU (BiRefNet at 640, about 5 s). BiRefNet steps down to ISNet on the GPU when its start fails, a run fails or its
+   Adapter limits can't tell a weak GPU from a strong one, so the gate acts at run time. Four tiers:
+   BiRefNet on the GPU (computers, GPU peak about 3 GB), BiRefNet at 640 on the GPU (about 2 GB, half the start and
+   run time; docs/gpu-birefnet640.md), ISNet on the GPU (about 1 GB, 0.1 to 0.3 s a photo), the CPU (BiRefNet at 640,
+   about 5 s). BiRefNet too slow on a computer: 640. BiRefNet or 640 steps down to ISNet on the GPU when its start fails, a run fails or its
    worker dies (running out of GPU memory looks like one of these), its start (session and warm-up, after the
    download) takes over 10 s, or its first photo over 2 s (the M5 Pro: 1.5 to 2 s and 0.3 s; the limits are the
-   ones docs/platforms-and-phone-model.md proposed). A slow first photo keeps its result. ISNet on the GPU steps
+   ones docs/platforms-and-phone-model.md proposed; 640 has the start limit only). A slow first photo keeps its result. ISNet on the GPU steps
    down to the CPU on a failure or a hang (30 s start, 15 s a run). Computers that report navigator.deviceMemory
    under 8 (Chrome caps it at 8, so 8 GB and 64 GB look alike) start on ISNet.
    The outcome stays on the device (gb-gpu) so the next visit skips the try that failed; a browser update, a new
    runtime or model, or 30 days later it tries again. Never stored under ?engine=, ?model= or ?gpufail=. */
 const GATE_KEY = "gb-gpu", GATE_VER = "%ENGINE%", GATE_DAYS = 30, BIREFNET_START_LIMIT = 10_000, BIREFNET_RUN_LIMIT = 2_000;
-let gpuModel = ""; // what the GPU worker is asked for: "" (BiRefNet on computers) or "isnet"
+let gpuModel = ""; // what the GPU worker is asked for: "" (BiRefNet on computers), "birefnet640" or "isnet"
 // Time limits count only while the page stays in view: computers start the model at load, often in a background tab,
 // and a hidden tab can be slowed down. hides goes up each time the page is hidden.
 let hides = document.hidden ? 1 : 0;
@@ -216,12 +217,12 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) hides
 if (!IOS && !params.has("engine") && !params.has("model")) {
   let kept = null; try { kept = JSON.parse(localStorage.getItem(GATE_KEY)); } catch {}
   if (kept?.ua === navigator.userAgent && kept.v === GATE_VER && Date.now() - kept.t < GATE_DAYS * 864e5) {
-    if (kept.tier === "cpu") gpuBroken = true; else if (kept.tier === "isnet") gpuModel = "isnet";
+    if (kept.tier === "cpu") gpuBroken = true; else if (kept.tier === "isnet" || kept.tier === "birefnet640") gpuModel = kept.tier;
     dbg("gpu-remembered", { tier: kept.tier });
   } else if (DESKTOP && navigator.deviceMemory < 8) { gpuModel = "isnet"; dbg("gpu-lowmem", { mem: navigator.deviceMemory }); }
-  // Firefox starts on ISNet: BiRefNet failed or was too slow to start in 2 of 2 Firefox 161 visits on Windows
-  // (2026-12-01), and each step-down cost the first photo tens of seconds.
-  else if (/Firefox\//.test(navigator.userAgent)) { gpuModel = "isnet"; dbg("gpu-firefox"); }
+  // Firefox starts on 640: its WebGPU is about four times slower than Chrome's (BiRefNet 1.3 s a photo on an M5 Pro, 640
+  // 0.6 s, ISNet 0.4 s). BiRefNet never started there before engine.js rewrote two shaders (firefoxShader).
+  else if (DESKTOP && !/Android/.test(navigator.userAgent) && /Firefox\//.test(navigator.userAgent)) { gpuModel = "birefnet640"; dbg("gpu-firefox"); }
 }
 function remember(tier) {
   if (params.has("engine") || params.has("model") || params.has("gpufail")) return;
@@ -231,10 +232,15 @@ function remember(tier) {
 // failed, so step and engine say what happened: birefnet-start-failed, birefnet-run-failed, birefnet-slow-start,
 // birefnet-slow-run, gpu-start-failed, gpu-run-failed. Picks the next tier; false when there is none (?engine=gpu).
 function stepDown(what, e) {
-  const birefnet = engineModel === "birefnet", step = (birefnet ? "birefnet-" : "gpu-") + what;
+  const birefnet = engineModel.startsWith("birefnet"), step = (birefnet ? "birefnet-" : "gpu-") + what;
   console.warn(`goodbye.bg: ${step}`, e); dbg(step, { error: String(e?.message || e).slice(0, 200) });
   report(step, e);
-  if (birefnet && params.get("model") !== "birefnet") { gpuModel = "isnet"; remember("isnet"); return true; }
+  if (birefnet && !params.has("model")) {
+    // Too slow: 640 does the same work on fewer pixels. Out of memory or an error: ISNet, which asks the least of the GPU.
+    // Android with a mouse or pen gets BiRefNet too, but 640's 2 GB is too much for a phone.
+    gpuModel = engineModel === "birefnet" && /^slow/.test(what) && DEVICE === "desktop" ? "birefnet640" : "isnet";
+    remember(gpuModel); return true;
+  }
   if (params.get("engine") === "gpu") return false;
   gpuBroken = true; remember("cpu"); return true;
 }
@@ -444,10 +450,10 @@ async function pickEngine() {
     const adapter = await navigator.gpu?.requestAdapter();
     if (adapter?.info) gpuInfo = `${adapter.info.vendor || "?"} ${adapter.info.architecture || "?"}`.replace(/[^\w .-]/g, "").slice(0, 60);
     // Intel gen-9 and older (2015 to 2020 laptops) start on ISNet: BiRefNet's start ran past its limit there and the
-    // step-down cost the first photo about 20 s (2026-12-01). Also gen-12lp (Iris Xe): a warm-up timeout and a 4.5 s
-    // first photo, 2026-12-01 and 12-02.
+    // step-down cost the first photo about 20 s (2026-12-01). gen-12lp (Iris Xe) starts on 640: BiRefNet had a warm-up
+    // timeout and a 4.5 s first photo there, 2026-12-01 and 12-02.
     if (!gpuModel && !params.has("model") && adapter?.info?.vendor === "intel" && /^gen-([1-9]|12lp)$/.test(adapter.info.architecture)) {
-      gpuModel = "isnet"; dbg("gpu-old-intel", { arch: adapter.info.architecture });
+      gpuModel = adapter.info.architecture === "gen-12lp" ? "birefnet640" : "isnet"; dbg("gpu-old-intel", { arch: adapter.info.architecture });
     }
     if (adapter?.features.has("shader-f16")) return "gpu"; // the model is 16-bit
   } catch {}
@@ -498,7 +504,7 @@ async function startEngine(name, want = "") {
         loaded = true; status("Starting up…"); dlAt = 0; dlF = -1;
         if (name === "gpu") {
           const hang = () => fail("GPU warm-up timed out"), h0 = hides;
-          if (engineModel !== "birefnet" || params.has("model") || document.hidden) timer = setTimeout(hang, GPU_WARMUP_TIMEOUT);
+          if (!engineModel.startsWith("birefnet") || params.has("model") || document.hidden) timer = setTimeout(hang, GPU_WARMUP_TIMEOUT);
           // Too slow only if the page stayed in view; otherwise the usual hang limit.
           else timer = setTimeout(() => hides === h0 ? fail(Object.assign(new Error("BiRefNet start too slow"), { slow: true }))
             : (timer = setTimeout(hang, GPU_WARMUP_TIMEOUT - BIREFNET_START_LIMIT)), BIREFNET_START_LIMIT);
@@ -606,7 +612,7 @@ async function segment(bitmap, edge = true, want = "") { // edge: false skips re
   const birefnet = engineModel === "birefnet";
   lastMs = res.ms; lastEngine = engineTag(); dbg("inferred", { ms: res.ms });
   // BiRefNet's first photo (the warm-up already compiled the shaders) took too long: keep this result; the next
-  // photos go to ISNet on the GPU. The BiRefNet worker goes first: both at once would hold about 4 GB.
+  // photos go to BiRefNet 640 on the GPU (stepDown). The BiRefNet worker goes first: both at once would hold about 4 GB.
   const first = worker && !worker.ran; if (worker) worker.ran = true;
   if (first && birefnet && hides === h0 && !document.hidden && !params.has("model") && !params.has("nowarm") && res.ms > BIREFNET_RUN_LIMIT
     && stepDown("slow-run", new Error(`First photo took ${res.ms} ms`))) { stopEngine("BiRefNet too slow"); loadModel().catch(() => {}); }
@@ -1709,11 +1715,11 @@ function zoomRect(it) {
   const x0 = Math.max(0, s.x0 - padX), y0 = Math.max(0, s.y0 - padY), x1 = Math.min(1, s.x1 + padX), y1 = Math.min(1, s.y1 + padY);
   return (x1 - x0) * (y1 - y0) > 0.8 ? null : { x0, y0, x1, y1 };
 }
-// BiRefNet 640 (the CPU engine) loses legs, cables and frames that ISNet keeps (docs/quality-products.md), so a 👎 on
+// BiRefNet 640 (the CPU engine, and slower GPUs) loses legs, cables and frames that ISNet keeps (docs/quality-products.md), so a 👎 on
 // its result runs ISNet 1024 on the whole photo instead of the zoomed retry: zooming on 640's box cut off the very legs
 // it had lost (thin products: IoU 0.82 zoomed, 0.92 whole; docs/phone-birefnet640.md). "" keeps the model and the zoom.
 function retryModel(it) {
-  return it.engine === "cpu-birefnet640" && !it.anim && !params.has("model") ? "isnet" : "";
+  return /-birefnet640$/.test(it.engine || "") && !it.anim && !params.has("model") ? "isnet" : "";
 }
 // Whether a 👎 tries again (zoomed, or on the other model) or is a vote only.
 const canRetry = (it) => !it.retried && !!(zoomRect(it) || retryModel(it));

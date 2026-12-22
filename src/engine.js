@@ -7,7 +7,8 @@
 // downscaled copy and its mask is scaled back up here. Three models:
 // - BiRefNet lite (MIT) at 1024, GPU on computers: much better on hair, close-ups over a blurred background and busy
 //   backdrops. About 0.3 s a photo on an M-series Mac. Too slow and too big for the CPU at 1024 (10 s, 6.7 GB).
-// - BiRefNet lite at 640, the CPU engine (iPhones, the fallback): close to ISNet's memory and time, clearly better
+// - BiRefNet lite at 640, the CPU engine (iPhones, the fallback) and the GPU engine where 1024 is too slow (Firefox,
+//   some Intel GPUs, a step-down; docs/gpu-birefnet640.md): close to ISNet's memory and time, clearly better
 //   cut-outs (docs/platforms-and-phone-model.md, docs/phone-birefnet640.md). ?model=isnet brings ISNet back.
 //   Both BiRefNets: input ImageNet mean/std, output logits.
 // - ISNet medium (AGPL, IMG.LY) at 1024: the GPU engine on phones and tablets, and wherever the build lacks BiRefNet.
@@ -23,6 +24,20 @@ const MODELS = {
   birefnet640: { dir: `./m/${BIREFNET640}/`, res: 640, ...IMAGENET },
 };
 const RES = 1024; // what the page sends and gets back
+
+// Two things in ONNX Runtime's shaders that Firefox's compiler gets wrong (every BiRefNet start failed there; reproduced
+// 2026-12-22, Firefox on the Mac), each written another way with the same meaning:
+// - Pad, a 16-bit padding value: "Invalid access into expression".
+// - Concat with 5 dimensions or more: two names for one array type count as two types.
+function firefoxShader(code) {
+  code = code.replace(/bitcast<vec2<f16>>\((uniforms\.\w+)\)\[0\]/g, "f16(unpack2x16float($1).x)");
+  for (const [line, name, type] of code.matchAll(/^alias (\w+_indices_t) = (array<u32, \d+>);$/gm)) code = code.replace(line, "").replace(new RegExp(`\\b${name}\\b`, "g"), type);
+  return code;
+}
+if (/Firefox\//.test(navigator.userAgent) && self.GPUDevice) {
+  const make = GPUDevice.prototype.createShaderModule;
+  GPUDevice.prototype.createShaderModule = function (d) { return make.call(this, { ...d, code: firefoxShader(d.code) }); };
+}
 let ort, session, model, failMode = "", debug = false, runs = 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const dbg = (step, data = {}) => debug && postMessage({ type: "dbg", step, data });
@@ -146,14 +161,17 @@ onmessage = async ({ data }) => {
   if (data.type === "init") {
     try {
       debug = !!data.debug;
-      // GPU: BiRefNet at 1024 on computers (its ~3 GB GPU peak is too much for phones), else ISNet.
+      // GPU: BiRefNet at 1024 on computers (its ~3 GB GPU peak is too much for phones), at 640 when the page asks, else ISNet.
       // CPU: BiRefNet at 640. ?model=isnet (sent by the page, also when the GPU gate steps BiRefNet down) forces ISNet
       // on either; ?model=birefnet gives the GPU BiRefNet off computers too.
       const name = data.model === "isnet" ? "isnet"
+        : data.model === "birefnet640" && BIREFNET640 ? "birefnet640"
         : data.ep === "webgpu" ? (BIREFNET && (data.desktop || data.model === "birefnet") ? "birefnet" : "isnet")
         : BIREFNET640 ? "birefnet640" : "isnet";
-      // ?gpufail=init|run|hang breaks every GPU engine; birefnet-init|birefnet-oom|birefnet-slow|birefnet-slowrun only BiRefNet.
-      failMode = data.ep !== "webgpu" ? "" : /^birefnet-/.test(data.fail || "") ? (name === "birefnet" ? data.fail : "") : data.fail || "";
+      // ?gpufail=init|run|hang breaks every GPU engine; birefnet-init|birefnet-oom|birefnet-slow|birefnet-slowrun only BiRefNet
+      // at 1024; the same with birefnet640- only the 640 one.
+      const only = /^(birefnet(?:640)?)(-.+)$/.exec(data.fail || "");
+      failMode = data.ep !== "webgpu" ? "" : only ? (name === only[1] ? "birefnet" + only[2] : "") : data.fail || "";
       model = MODELS[name];
       postMessage({ type: "model", name }); // now, so a crash while starting up is reported against the right model
       dbg("init", { ep: data.ep, model: name });

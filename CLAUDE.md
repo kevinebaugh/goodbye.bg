@@ -72,7 +72,7 @@ Actions. The old upload-only project `goodbye-bg` can be deleted.
 
 ## Engines
 
-Two models (BiRefNet at two sizes), three tiers. `src/engine.js` runs ONNX Runtime Web 1.31.1 in its own module Worker;
+Two models (BiRefNet at two sizes), four tiers. `src/engine.js` runs ONNX Runtime Web 1.31.1 in its own module Worker;
 the page sends RGBA pixels at 1024x1024, the worker builds its model's input (BiRefNet 640 boxes it down to 640 and
 scales the mask back up).
 - **BiRefNet lite** (MIT, fp16, 93 MB after the rewrite) on WebGPU, computers only (`any-pointer: fine`): 280 to 300 ms
@@ -83,6 +83,9 @@ scales the mask back up).
 - **ISNet medium** (IMG.LY, fp16, AGPL, 88 MB) on WebGPU: 150 to 300 ms a photo, GPU peak +1.0 GB. Input (x-128)/256,
   output 0..1. `hardenHaze` in app.js (ISNet only; `?haze=0` off): wide half see-through areas become solid at 0.3 or
   more, else clear.
+- **BiRefNet lite at 640 on WebGPU** (2026-12-22, `docs/gpu-birefnet640.md`): 135 ms a photo, GPU peak +2.0 GB. For
+  computers where 1024 is too slow, Firefox and Intel gen-12lp. A 👎 runs ISNet on the whole photo, as on the CPU.
+  `firefoxShader` in engine.js rewrites two ONNX Runtime shaders Firefox can't compile (BiRefNet never started there before).
 - **BiRefNet lite at 640 on the CPU** (WebAssembly, 4 threads; 2 on iPhones; `weights/birefnet640/`, 95 MB, made by
   `scripts/birefnet640.sh`): the CPU engine since 2026-11-22 (`docs/phone-birefnet640.md`). Headless Chrome with the
   iPhone UA: 2.9 to 3.7 s inferred, peak about 50 MB above ISNet (under 2.0 GB). Loses thin legs, cables and frames
@@ -101,21 +104,22 @@ scales the mask back up).
 - One photo on the engine at a time (`infer` queues in the page): a 👎 retry during a batch used to send a second run
   to the same worker; on the GPU one never came back, which read as a GPU failure (BiRefNet off for 30 days) and left
   the batch waiting forever. A job whose engine was stopped under it (`stopped`) runs on the next engine, no step-down.
-- Votes and crash reports call the engines `gpu-birefnet`, `gpu` (ISNet), `cpu-birefnet640` and `cpu` (ISNet: a 👎
+- Votes and crash reports call the engines (whitelist: `engineOf` in lib/request.mjs) `gpu-birefnet`, `gpu-birefnet640`, `gpu` (ISNet), `cpu-birefnet640` and `cpu` (ISNet: a 👎
   retry on a 640 result, or `?model=isnet`). A vote names the engine
   that made that photo's mask, even after a fallback.
 
 GPU gate (for weak GPUs; `docs/platforms-and-phone-model.md`, decision 3). The GPU worker does a warm-up run before
 "Ready" (compiles shaders, proves the GPU works). A failure terminates that worker and the next tier redoes the same
 photo; a separate worker is required because a failed WebGPU run aborts ORT's wasm instance for the whole realm.
-- BiRefNet steps down to ISNet on the GPU when its start fails, a run fails or its worker dies (out of GPU memory looks
+- BiRefNet too slow (start or first photo) on a computer steps down to BiRefNet 640 on the GPU; 640 failing or starting
+  too slowly steps down to ISNet. BiRefNet steps down to ISNet on the GPU when its start fails, a run fails or its worker dies (out of GPU memory looks
   like one of these), its start (session and warm-up, after the download) takes over 10 s, or its first photo over 2 s.
   The time limits count only while the page is in view; hidden, only the hang limit counts. A slow first photo keeps
   its result. ISNet on the GPU steps down to the CPU on a failure, NaN, or a hang (30 s warm-up, 15 s a run).
 - A failure before the worker has the model (download, offline, worker script) is not a GPU failure: "Could not load".
-- Computers reporting `navigator.deviceMemory` under 8, or an Intel GPU of gen-9 or older or gen-12lp (2026-12-01: BiRefNet's slow
-  start there cost a first photo about 20 s; gen-12lp, 2026-12-02: a warm-up timeout and a slow first photo; debug step `gpu-old-intel`), or Firefox (2026-12-02: BiRefNet failed or was
-  too slow to start in both Firefox 161 visits on Windows; debug step `gpu-firefox`), start on ISNet on the GPU.
+- Computers reporting `navigator.deviceMemory` under 8, or an Intel GPU of gen-9 or older (2026-12-01: BiRefNet's slow
+  start there cost a first photo about 20 s; debug step `gpu-old-intel`), start on ISNet on the GPU. Intel gen-12lp (a
+  warm-up timeout and a slow first photo, 2026-12-02) and Firefox (debug step `gpu-firefox`) start on 640.
 - The outcome is kept in localStorage `gb-gpu` (tier, user agent, runtime/model version, date); a browser update, new
   runtime or model, or 30 days start over. Never written under `?engine=`, `?model=` or `?gpufail=`.
 - Each step down goes to `/api/crash` at once as `birefnet-start-failed`, `birefnet-run-failed`, `birefnet-slow-start`,
@@ -135,8 +139,8 @@ Rejected: ISNet **small** (quint8, 61% of pixels unsure); BiRefNet on the CPU (1
 second pass (worse on both models).
 
 Test switches: `?engine=gpu|cpu` (a forced gpu never falls back to the CPU; BiRefNet can still step down to ISNet),
-`?model=isnet|birefnet` (`birefnet` turns the gate off), `?threads=N`, `?nowarm=1`,
-`?gpufail=init|run|hang` (every GPU tier) or `birefnet-init|birefnet-oom|birefnet-slow|birefnet-slowrun` (BiRefNet only),
+`?model=isnet|birefnet|birefnet640` (a BiRefNet turns the gate off), `?threads=N`, `?nowarm=1`,
+`?gpufail=init|run|hang` (every GPU tier) or `birefnet-init|birefnet-oom|birefnet-slow|birefnet-slowrun` (BiRefNet only; `birefnet640-…` for the 640 one),
 `?haze=0`, `?pp=0`, `?keepmax=N`, `?keepmb=N`, `?maxbatch=N`, `?adtest=1`, `?adpartner=zazzle|printful|printify`, `?adv=<v>`,
 `?zazzlecap=0`, `?confetti=1`, `?debug=1`, `?ads=0` (no ad cards, for screenshots; `?adtest=0` no longer counts as on).
 Reports to `/api/crash` start their trail with the GPU's maker and family as the browser names them (`gpu apple metal-3`),

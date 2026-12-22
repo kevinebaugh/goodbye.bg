@@ -17,8 +17,9 @@ A free background remover that runs in your browser. Photos are cut out on your 
 
 ## How it works
 
-[ONNX Runtime Web](https://onnxruntime.ai) runs the model in a Worker: BiRefNet lite on WebGPU on computers, BiRefNet
-lite at 640 px on WebAssembly everywhere else (every iPhone), and IMG.LY's ISNet as the fallback and the 👎 retry.
+[ONNX Runtime Web](https://onnxruntime.ai) runs the model in a Worker: BiRefNet lite on WebGPU on computers (at
+640 px on slower GPUs and in Firefox), BiRefNet lite at 640 px on WebAssembly everywhere else (every iPhone), and
+IMG.LY's ISNet as the fallback and the 👎 retry.
 About 300 ms a photo on a recent Mac, 5 to 8 s on an iPhone. The first photo downloads about 120 MB; the browser keeps it.
 
 Engineering notes: [`docs/birefnet.md`](docs/birefnet.md) (making BiRefNet run on WebGPU),

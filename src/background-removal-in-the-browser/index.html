@@ -29,8 +29,8 @@
     <thead><tr><td></td><th>Where</th><th>Speed</th></tr></thead>
     <tbody>
       <tr><th>BiRefNet lite, 1024 px, fp16 (MIT, 93 MB)</th><td>WebGPU on computers</td><td>280 to 300 ms a photo on an M-series Mac</td></tr>
-      <tr><th>BiRefNet lite, 640 px (95 MB)</th><td>WebAssembly, 4 threads (2 on iPhones)</td><td>5 to 8 s a photo on an iPhone</td></tr>
-      <tr><th>ISNet, 1024 px, fp16 (AGPL, 88 MB)</th><td>WebGPU fallback, and the retry after 👎 on the CPU</td><td>150 to 300 ms a photo on a GPU</td></tr>
+      <tr><th>BiRefNet lite, 640 px (95 MB)</th><td>WebAssembly, 4 threads (2 on iPhones); WebGPU where 1024 px is too slow</td><td>5 to 8 s a photo on an iPhone; 130 ms on an M-series Mac’s GPU</td></tr>
+      <tr><th>ISNet, 1024 px, fp16 (AGPL, 88 MB)</th><td>WebGPU fallback, and the retry after 👎 on a 640 px result</td><td>150 to 300 ms a photo on a GPU</td></tr>
     </tbody>
   </table>
   </div>
@@ -47,14 +47,17 @@
     <li><strong>Deformable convolutions.</strong> The export spelled out the decoder’s 20 deformable convolutions as GatherND over every tap at once, with 392 MiB tensors that ran out of memory. A script replaces each with GridSample and a plain convolution, a few kernel rows at a time. The mask differs from the original by 0.0005 on average.</li>
   </ul>
 
+  <p>Firefox needed two more: its shader compiler rejects two things ONNX Runtime writes, a 16-bit padding value and an array type with two names. The worker rewrites them before they compile.</p>
+
   <h2>When the GPU can’t keep up</h2>
   <p>Some GPUs fail, run out of memory or are too slow for BiRefNet. Before it says Ready, the GPU worker runs one warm-up photo, which compiles the shaders and proves the GPU works. Each tier runs in its own worker, because a failed WebGPU run takes down ONNX Runtime’s WebAssembly instance for the whole worker. The chain:</p>
   <ol>
-    <li>BiRefNet on WebGPU. It steps down if it fails, if its start takes over 10 s, or if its first photo takes over 2 s.</li>
+    <li>BiRefNet on WebGPU. If its start takes over 10 s or its first photo over 2 s, BiRefNet 640 takes over; if it fails, ISNet does.</li>
+    <li>BiRefNet 640 on WebGPU. It steps down if it fails or if its start takes over 10 s.</li>
     <li>ISNet on WebGPU. It steps down on a failure, a hang or NaN output.</li>
     <li>BiRefNet 640 on WebAssembly.</li>
   </ol>
-  <p>The photo in progress moves to the next tier, and the browser remembers the outcome for 30 days. Computers that report under 8 GB of memory, some Intel GPUs and Firefox start on ISNet: BiRefNet failed or was too slow to start there. iPhones and iPads always use WebAssembly: WebGPU crashed the tab there one try in two.</p>
+  <p>The photo in progress moves to the next tier, and the browser remembers the outcome for 30 days. Firefox and Intel’s Iris Xe start on BiRefNet 640, because the full size is slow there. Computers that report under 8 GB of memory and older Intel GPUs start on ISNet, the lightest on the GPU. iPhones and iPads always use WebAssembly: WebGPU crashed the tab there one try in two.</p>
 
   <h2>After the model</h2>
   <p>Where the mask is soft over more than 3 pixels, as with hair, fur and fluff, a guided filter redraws it from the photo’s colours; crisp edges stay as they are. On a held-out set it made 12 photos better and none worse. Then the result is cropped to the subject with a small margin and saved as a transparent PNG at the photo’s own resolution (up to 16 megapixels in Safari, 64 elsewhere).</p>
