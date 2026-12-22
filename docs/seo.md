@@ -88,6 +88,14 @@ Status 2026-11-23:
 - **Need Kevin's accounts:** AlternativeTo (add goodbye.bg as an alternative to remove.bg: the page assistants and
   searchers land on), There's An AI For That, SaaSHub, Futurepedia, Toolify. Product Hunt is in the launch plan.
 
+**Which sources bring people who use it** (23 November to 22 December; views, then visits that added a photo):
+AlternativeTo 29 / 24, Google 42 / 23, GitHub 12 / 5, Threads 99 / 10, Product Hunt 33 / 3. People looking for a replacement
+beat launch crowds. AlternativeTo lists goodbye.bg second of 11 open source alternatives to remove.bg, but under four apps only
+(remove.bg, Clipdrop, Pixelcut, PhotoRoom) and with no application type (checked 2026-12-22).
+Articles that don't list us and take suggestions: aitoolgraveyard.com/remove-bg-alternatives/ (best fit: names open source
+tools), opentools.ai, explainx.ai (both lean to paid tools). Skipped: iRajatDas/awesome-image-tools (3 stars, about 100 open
+requests), zjch022/awesome-browser-image-tools (0 stars).
+
 In order:
 
 1. **Directories and lists of remove.bg alternatives.** Search "remove.bg alternative", "remove.bg shutting
